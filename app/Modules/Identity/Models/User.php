@@ -30,7 +30,7 @@ final class User extends Authenticatable
 
     protected $fillable = ['name', 'mobile', 'email', 'language'];
 
-    protected $attributes = ['mobile' => null, 'email' => null];
+    protected $attributes = ['mobile' => null, 'email' => null, 'remember_token' => null];
 
     protected $hidden = ['remember_token'];
 

@@ -13,6 +13,8 @@ interface Props {
     company: string;
     person: string;
     personRole: string;
+    /** The person's own page. */
+    personHref?: string;
     menu: readonly MenuItem[];
     current: string;
     children: ReactNode;
@@ -46,7 +48,7 @@ function Menu({ menu, current, small = false, onPick }: Pick<Props, 'menu' | 'cu
 }
 
 /** The frame round every page. The menu button folds the menu on a computer and opens it on a phone. */
-export function Shell({ company, person, personRole, menu, current, children }: Props) {
+export function Shell({ company, person, personRole, personHref, menu, current, children }: Props) {
     const [small, setSmall] = useState(false);
     const [open, setOpen] = useState(false);
     const drawer = useRef<HTMLDialogElement>(null);
@@ -58,7 +60,13 @@ export function Shell({ company, person, personRole, menu, current, children }: 
 
     const who = (
         <div className="border-t border-white/15 px-3 pt-3 text-white">
-            <p className="font-semibold">{person}</p>
+            {personHref ? (
+                <Link href={personHref} onClick={() => setOpen(false)} className="flex min-h-11 items-center font-semibold underline-offset-4 hover:underline">
+                    {person}
+                </Link>
+            ) : (
+                <p className="font-semibold">{person}</p>
+            )}
             <div className="flex items-center justify-between">
                 <p className="text-[#a6abba]">{personRole}</p>
                 <Link href="/sign-out" method="post" as="button" className="min-h-11 rounded-md px-2 text-[#c6cad6] underline underline-offset-4 hover:text-white">

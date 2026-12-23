@@ -16,6 +16,7 @@ final class Menu
         $items = [
             ['label' => 'Home', 'path' => '', 'icon' => 'home', 'needs' => null],
             ['label' => 'People', 'path' => '/people', 'icon' => 'people', 'needs' => Ability::ManagePeople],
+            ['label' => 'Settings', 'path' => '/settings', 'icon' => 'settings', 'needs' => Ability::ManageCompany],
         ];
 
         $menu = [];

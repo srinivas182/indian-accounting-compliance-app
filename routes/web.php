@@ -5,9 +5,12 @@ declare(strict_types=1);
 use App\Modules\Companies\Http\ChooseCompany;
 use App\Modules\Companies\Http\SetupController;
 use App\Modules\Companies\Http\ShowCompanyHome;
+use App\Modules\History\Http\HistoryController;
 use App\Modules\Identity\Http\SignInController;
+use App\Modules\Identity\Http\YouController;
 use App\Modules\People\Http\InviteController;
 use App\Modules\People\Http\PeopleController;
+use App\Modules\Settings\Http\SettingsController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -55,6 +58,25 @@ Route::middleware(['auth', 'company'])->prefix('c/{company}')->group(function ()
         Route::delete('/people/{id}', 'remove')->whereUuid('id');
         Route::post('/people/{id}/preview', 'startPreview')->whereUuid('id');
     });
+    Route::middleware('may:manage_company')->group(function (): void {
+        Route::get('/settings/history', [HistoryController::class, 'index'])->name('history');
+        Route::get('/settings/history/download', [HistoryController::class, 'download']);
+        Route::post('/settings/undo/{id}', [SettingsController::class, 'undo'])->name('settings.undo')->whereUuid('id');
+        Route::get('/settings', [SettingsController::class, 'index'])->name('settings');
+        Route::get('/settings/{page}', [SettingsController::class, 'edit']);
+        Route::put('/settings/{page}', [SettingsController::class, 'save']);
+    });
+
+    Route::controller(YouController::class)->prefix('you')->group(function (): void {
+        Route::get('/', 'show')->name('you');
+        Route::put('/', 'rename');
+        Route::post('/contact', 'sendContactCode')->middleware('throttle:10,1');
+        Route::put('/contact', 'saveContact')->middleware('throttle:30,1');
+        Route::delete('/contact', 'forgetContact');
+        Route::delete('/devices', 'endOthers');
+        Route::delete('/devices/{id}', 'endDevice')->whereUuid('id');
+    });
+
     Route::post('/people/preview/stop', [PeopleController::class, 'stopPreview'])->name('people.preview.stop');
 });
 
