@@ -29,6 +29,12 @@ final class HistoryWords
             'preview.started' => ['text' => "looked at the app as {$name}", 'before' => null],
             'signed.in' => ['text' => 'signed in with '.$this->text($after['device'] ?? 'a device'), 'before' => null],
             'settings.changed' => ['text' => 'changed '.$this->settings($after), 'before' => $this->settings($before)],
+            'expense.added' => ['text' => 'added '.$this->money($after)." to {$name}", 'before' => null],
+            'expense.changed' => ['text' => 'changed the expense to '.$this->expense($after), 'before' => $this->expense($before)],
+            'expense.cancelled' => ['text' => 'cancelled '.$this->money($after)." to {$name}", 'before' => null],
+            'expense.restored' => ['text' => 'brought back '.$this->money($after)." to {$name}", 'before' => null],
+            'category.added' => ['text' => "added the category {$name}", 'before' => null],
+            'category.changed' => ['text' => "changed the category to {$name}".(($after['hidden'] ?? false) ? ', hidden' : ''), 'before' => $this->text($before['name'] ?? '').(($before['hidden'] ?? false) ? ', hidden' : '')],
             default => ['text' => trim(str_replace(['.', '_'], ' ', $entry->action).' '.$name), 'before' => null],
         };
     }
@@ -49,6 +55,18 @@ final class HistoryWords
         }
 
         return implode(', ', $words);
+    }
+
+    /** @param array<string, mixed> $state */
+    private function money(array $state): string
+    {
+        return is_int($state['amount_paise'] ?? null) ? Rupees::format($state['amount_paise']) : '';
+    }
+
+    /** @param array<string, mixed> $state */
+    private function expense(array $state): string
+    {
+        return implode(', ', array_filter([$this->money($state), $this->text($state['name'] ?? ''), $this->text($state['category'] ?? ''), $this->text($state['spent_on'] ?? '')]));
     }
 
     /** @param array<string, mixed> $state */

@@ -11,10 +11,11 @@ interface Props<T extends string> {
     options: readonly Option<T>[];
     value: T | null;
     onChange: (value: T) => void;
+    error?: string;
 }
 
 /** Large buttons to pick one thing. Better than a list that opens, for up to five choices. */
-export function Choice<T extends string>({ label, options, value, onChange }: Props<T>) {
+export function Choice<T extends string>({ label, options, value, onChange, error }: Props<T>) {
     const name = useId();
 
     return (
@@ -32,6 +33,11 @@ export function Choice<T extends string>({ label, options, value, onChange }: Pr
                     </label>
                 ))}
             </div>
+            {error && (
+                <p role="alert" className="mt-1 font-semibold text-bad">
+                    {error}
+                </p>
+            )}
         </fieldset>
     );
 }

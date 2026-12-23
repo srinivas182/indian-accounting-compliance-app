@@ -1,0 +1,106 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Expenses\Models;
+
+use App\Modules\Companies\Enums\Ability;
+use App\Modules\Companies\Support\CurrentMember;
+use App\Modules\Expenses\Enums\ExpenseStatus;
+use App\Modules\Expenses\Enums\PaidFrom;
+use App\Modules\Identity\Models\User;
+use App\Support\Company\BelongsToCompany;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+
+/**
+ * Money spent for the company. The amount includes GST.
+ *
+ * @property string $id
+ * @property string $company_id
+ * @property string $added_by
+ * @property ExpenseStatus $status
+ * @property string|null $payee_id
+ * @property string|null $category_id
+ * @property Carbon|null $spent_on
+ * @property int|null $amount_paise
+ * @property int|null $gst_paise
+ * @property string|null $purpose
+ * @property PaidFrom|null $paid_from
+ * @property string|null $paid_how
+ * @property string|null $reference
+ * @property string|null $bill_number
+ * @property string|null $no_bill_reason
+ * @property string|null $split_from
+ * @property string $came_from
+ * @property Carbon|null $cancelled_at
+ * @property Carbon $created_at
+ * @property-read Payee|null $payee
+ * @property-read Category|null $category
+ * @property-read User $adder
+ */
+final class Expense extends Model
+{
+    use BelongsToCompany, HasUuids;
+
+    protected $guarded = ['id', 'company_id'];
+
+    protected $attributes = [
+        'status' => 'draft', 'payee_id' => null, 'category_id' => null, 'spent_on' => null, 'amount_paise' => null, 'gst_paise' => null, 'purpose' => null,
+        'paid_from' => null, 'paid_how' => null, 'reference' => null, 'bill_number' => null, 'no_bill_reason' => null, 'split_from' => null, 'came_from' => 'website', 'cancelled_at' => null,
+    ];
+
+    protected function casts(): array
+    {
+        return ['status' => ExpenseStatus::class, 'paid_from' => PaidFrom::class, 'spent_on' => 'date', 'amount_paise' => 'integer', 'gst_paise' => 'integer', 'cancelled_at' => 'datetime'];
+    }
+
+    /** @return BelongsTo<Payee, $this> */
+    public function payee(): BelongsTo
+    {
+        return $this->belongsTo(Payee::class);
+    }
+
+    /** @return BelongsTo<Category, $this> */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function adder(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'added_by');
+    }
+
+    /**
+     * What this person may see: staff only their own, salaries only with permission.
+     *
+     * @param  Builder<Expense>  $query
+     */
+    public function scopeVisible(Builder $query): void
+    {
+        $member = app(CurrentMember::class);
+
+        if (! $member->may(Ability::SeeAllExpenses)) {
+            $query->where('added_by', $member->userId());
+        }
+
+        if (! $member->may(Ability::SeeSalaries)) {
+            $query->whereDoesntHave('category', fn (Builder $category) => $category->where('is_private', true));
+        }
+    }
+
+    /**
+     * Real spending: approved, not cancelled.
+     *
+     * @param  Builder<Expense>  $query
+     */
+    public function scopeCounted(Builder $query): void
+    {
+        $query->where('status', ExpenseStatus::Approved)->whereNull('cancelled_at');
+    }
+}

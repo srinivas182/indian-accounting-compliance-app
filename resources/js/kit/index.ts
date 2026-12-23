@@ -1,9 +1,11 @@
+export { AmountField } from './amount-field';
 export { Avatar } from './avatar';
 export { Button } from './button';
 export { Card, Row } from './card';
 export { Check } from './check';
 export { Choice } from './choice';
 export { CodeField } from './code-field';
+export { Facts } from './facts';
 export { Field } from './field';
 export { FrontDoor } from './front-door';
 export { Icon, type IconName } from './icon';

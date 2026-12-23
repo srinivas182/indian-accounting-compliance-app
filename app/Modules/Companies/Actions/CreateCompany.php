@@ -7,6 +7,7 @@ namespace App\Modules\Companies\Actions;
 use App\Modules\Companies\Enums\Role;
 use App\Modules\Companies\Models\Company;
 use App\Modules\Companies\Models\Membership;
+use App\Modules\Expenses\Actions\AddStartingCategories;
 use App\Modules\History\History;
 use App\Modules\Identity\Models\User;
 use App\Support\Company\CompanyContext;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 
 final readonly class CreateCompany
 {
-    public function __construct(private CompanyContext $context, private History $history) {}
+    public function __construct(private CompanyContext $context, private History $history, private AddStartingCategories $categories) {}
 
     /**
      * Creates the company with its first owner. A company never exists without one.
@@ -35,6 +36,7 @@ final readonly class CreateCompany
                 'role' => Role::Owner,
             ]);
 
+            $this->categories->handle();
             $this->history->record('company.created', $company, after: array_filter(['name' => $name, 'gstin' => $details['gstin'] ?? null]), byUserId: $owner->id);
 
             return $company;
