@@ -183,7 +183,7 @@ final readonly class SignInController
 
     private function limit(Request $request, Contact $contact): void
     {
-        foreach (["code-to:{$contact->value}" => 5, "code-from:{$request->ip()}" => 30] as $key => $most) {
+        foreach (["code-to:{$contact->value}" => 5, "code-from:{$request->ip()}" => (int) config('auth.codes_per_network')] as $key => $most) {
             if (! RateLimiter::attempt($key, $most, fn () => true, 3600)) {
                 $minutes = (int) ceil(RateLimiter::availableIn($key) / 60);
                 throw ValidationException::withMessages(['contact' => $text = "Too many codes were asked for. Try again in {$minutes} minutes.", 'code' => $text]);

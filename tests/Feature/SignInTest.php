@@ -154,7 +154,7 @@ describe('new device', function () use ($ask, $enter): void {
 
         $this->app['auth']->forgetGuards();
         $this->flushSession();
-        $this->withCookie(Device::COOKIE, (string) $cookie->getValue())->get('/home')->assertOk();
+        $this->withCookie(Device::COOKIE, (string) $cookie->getValue())->get('/home')->assertRedirect('/start');
 
         Device::query()->update(['ended_at' => now()]);
         $this->app['auth']->forgetGuards();

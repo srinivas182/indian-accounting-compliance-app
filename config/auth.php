@@ -9,6 +9,9 @@ return [
     // Automatic browser tests and local work only. SendCode ignores it in production.
     'test_code' => env('SIGN_IN_TEST_CODE'),
 
+    // Codes one internet connection may ask for in an hour. An office shares one.
+    'codes_per_network' => env('SIGN_IN_CODES_PER_NETWORK', 30),
+
     /*
     |--------------------------------------------------------------------------
     | Authentication Defaults

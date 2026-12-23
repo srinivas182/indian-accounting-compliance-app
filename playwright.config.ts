@@ -29,6 +29,7 @@ export default defineConfig({
             MAIL_MAILER: 'array',
             DB_DATABASE: 'accounts_browser',
             SIGN_IN_TEST_CODE: '482916',
+            SIGN_IN_CODES_PER_NETWORK: '10000',
         },
     },
 });
