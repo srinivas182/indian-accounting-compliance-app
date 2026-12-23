@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\CheckDevice;
 use App\Http\Middleware\EnterCompany;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\StartCompanyContext;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -20,10 +22,14 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
             SecurityHeaders::class,
+            CheckDevice::class,
             StartCompanyContext::class,
             HandleInertiaRequests::class,
         ]);
+        // A remembered device must be signed in before Laravel asks "is this person signed in?".
+        $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: CheckDevice::class);
         $middleware->redirectGuestsTo('/');
+        $middleware->redirectUsersTo('/home');
         $middleware->alias(['company' => EnterCompany::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

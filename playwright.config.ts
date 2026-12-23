@@ -18,9 +18,17 @@ export default defineConfig({
         { name: 'computer', use: { viewport: { width: 1366, height: 820 } } },
     ],
     webServer: {
-        command: `php artisan serve --port=${port}`,
+        command: `php artisan migrate:fresh --database=owner --force --seed && exec php artisan serve --port=${port}`,
         url: `http://127.0.0.1:${port}/up`,
         reuseExistingServer: !process.env.CI,
-        env: { SESSION_DRIVER: 'file', CACHE_STORE: 'file' },
+        timeout: 60_000,
+        env: {
+            SESSION_DRIVER: 'file',
+            CACHE_STORE: 'file',
+            QUEUE_CONNECTION: 'sync',
+            MAIL_MAILER: 'array',
+            DB_DATABASE: 'accounts_browser',
+            SIGN_IN_TEST_CODE: '482916',
+        },
     },
 });

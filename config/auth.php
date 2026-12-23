@@ -6,6 +6,9 @@ use App\Modules\Identity\Models\User;
 
 return [
 
+    // Automatic browser tests and local work only. SendCode ignores it in production.
+    'test_code' => env('SIGN_IN_TEST_CODE'),
+
     /*
     |--------------------------------------------------------------------------
     | Authentication Defaults

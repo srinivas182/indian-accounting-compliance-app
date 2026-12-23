@@ -1,9 +1,12 @@
 export { Button } from './button';
 export { Card, Row } from './card';
+export { Check } from './check';
 export { Choice } from './choice';
 export { CodeField } from './code-field';
 export { Field } from './field';
+export { FrontDoor } from './front-door';
 export { Icon, type IconName } from './icon';
+export { LinkButton } from './link-button';
 export { Empty, Message } from './message';
 export { Loading, StepProgress } from './progress';
 export { Shell, type MenuItem } from './shell';

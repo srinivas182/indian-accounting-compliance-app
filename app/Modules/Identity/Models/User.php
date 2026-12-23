@@ -14,7 +14,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 
 /**
  * A person. One person can belong to several companies.
- * There is no password: sign-in uses a code (Sprint 1A).
+ * There is no password: sign-in uses a code .
  *
  * @property string $id
  * @property string $name
@@ -31,6 +31,12 @@ final class User extends Authenticatable
     protected $fillable = ['name', 'mobile', 'email', 'language'];
 
     protected $hidden = ['remember_token'];
+
+    /** There is no password. Laravel asks for one when it signs a person in. */
+    public function getAuthPassword(): string
+    {
+        return '';
+    }
 
     /** @return HasMany<Membership, $this> */
     public function memberships(): HasMany
