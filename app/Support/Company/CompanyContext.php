@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Support\Company;
 
 use Closure;
-use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
+use PDO;
+use PDOException;
 
 /**
  * Knows which person and which company the current work belongs to.
@@ -77,23 +78,28 @@ final class CompanyContext
         }
     }
 
-    /** Give the values to a connection that has just been opened or reopened. */
-    public function applyTo(Connection $connection): void
+    /** Give the values to one open database connection. */
+    public function applyTo(PDO $pdo): void
     {
-        $connection->getPdo()
-            ->prepare("select set_config('app.company_id', ?, false), set_config('app.user_id', ?, false)")
+        $pdo->prepare("select set_config('app.company_id', ?, false), set_config('app.user_id', ?, false)")
             ->execute([$this->companyId ?? '', $this->userId ?? '']);
     }
 
     private function sync(): void
     {
         $connection = DB::connection();
+        $pdo = $connection->getRawPdo();
+
+        // Not open yet: the connector gives it the values when it opens.
+        if (! $pdo instanceof PDO) {
+            return;
+        }
 
         // After a failed statement PostgreSQL refuses everything until rollback.
-        // Dropping the connection is the safe choice: a new one starts with no company.
+        // Dropping the connection is the safe choice: a new one gets the right values.
         try {
-            $this->applyTo($connection);
-        } catch (\PDOException $e) {
+            $this->applyTo($pdo);
+        } catch (PDOException $e) {
             if ($connection->transactionLevel() === 0) {
                 throw $e;
             }
