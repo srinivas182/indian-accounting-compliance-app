@@ -9,6 +9,7 @@ export { Icon, type IconName } from './icon';
 export { LinkButton } from './link-button';
 export { Empty, Message } from './message';
 export { Loading, StepProgress } from './progress';
+export { Select } from './select';
 export { Shell, type MenuItem } from './shell';
 export { SidePanel } from './side-panel';
 export { Switch } from './switch';

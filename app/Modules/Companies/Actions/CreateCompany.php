@@ -16,13 +16,17 @@ final readonly class CreateCompany
 {
     public function __construct(private CompanyContext $context, private History $history) {}
 
-    /** Creates the company with its first owner. A company never exists without one. */
-    public function handle(User $owner, string $name): Company
+    /**
+     * Creates the company with its first owner. A company never exists without one.
+     *
+     * @param  array<string, mixed>  $details
+     */
+    public function handle(User $owner, string $name, array $details = []): Company
     {
-        $company = new Company(['name' => $name]);
+        $company = new Company(['name' => $name, ...$details]);
         $company->id = $company->newUniqueId();
 
-        return $this->context->run($company->id, fn (): Company => DB::transaction(function () use ($company, $owner, $name): Company {
+        return $this->context->run($company->id, fn (): Company => DB::transaction(function () use ($company, $owner, $name, $details): Company {
             $company->save();
 
             Membership::create([
@@ -31,7 +35,7 @@ final readonly class CreateCompany
                 'role' => Role::Owner,
             ]);
 
-            $this->history->record('company.created', $company, after: ['name' => $name], byUserId: $owner->id);
+            $this->history->record('company.created', $company, after: array_filter(['name' => $name, 'gstin' => $details['gstin'] ?? null]), byUserId: $owner->id);
 
             return $company;
         }));

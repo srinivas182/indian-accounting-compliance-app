@@ -6,6 +6,8 @@ namespace App\Providers;
 
 use App\Support\Company\CompanyAwarePostgresConnector;
 use App\Support\Company\CompanyContext;
+use App\Support\India\GstLookup;
+use App\Support\India\NoGstLookup;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +23,7 @@ final class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(CompanyContext::class);
+        $this->app->bind(GstLookup::class, NoGstLookup::class);
         $this->app->bind('db.connector.pgsql', CompanyAwarePostgresConnector::class);
     }
 

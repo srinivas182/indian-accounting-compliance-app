@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Middleware\CheckDevice;
 use App\Http\Middleware\EnterCompany;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RequireAbility;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\StartCompanyContext;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
@@ -30,7 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: CheckDevice::class);
         $middleware->redirectGuestsTo('/');
         $middleware->redirectUsersTo('/home');
-        $middleware->alias(['company' => EnterCompany::class]);
+        $middleware->alias(['company' => EnterCompany::class, 'may' => RequireAbility::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

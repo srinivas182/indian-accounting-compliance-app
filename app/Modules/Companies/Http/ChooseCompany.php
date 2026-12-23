@@ -16,8 +16,10 @@ final class ChooseCompany
     {
         $companies = Company::query()->orderBy('name')->get(['id', 'name']);
 
-        return $companies->count() === 1
-            ? to_route('company.home', $companies->sole()->id)
-            : Inertia::render('choose-company', ['companies' => $companies]);
+        return match ($companies->count()) {
+            0 => to_route('setup'),
+            1 => to_route('company.home', $companies->sole()->id),
+            default => Inertia::render('choose-company', ['companies' => $companies]),
+        };
     }
 }

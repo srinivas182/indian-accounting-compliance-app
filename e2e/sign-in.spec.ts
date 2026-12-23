@@ -14,18 +14,18 @@ test('signs in with a mobile number and a code', async ({ page }, info) => {
 
     await page.getByLabel('6-digit code').fill('482916');
     await page.getByRole('button', { name: 'Continue' }).click();
-    await page.waitForURL('**/home');
+    await page.waitForURL('**/start');
     await isUsable(page, info);
 });
 
-test('says what is wrong with a number, and offers email', async ({ page }) => {
+test('says what is wrong with a number, and offers email', async ({ page }, info) => {
     await page.goto('/');
     await page.getByLabel('Mobile number').fill('12345');
     await page.getByRole('button', { name: 'Send code' }).click();
     await expect(page.getByText('Check the mobile number. It should have 10 digits.')).toBeVisible();
 
     await page.getByRole('button', { name: 'Use email instead' }).click();
-    await page.getByLabel('Email').fill('someone@example.com');
+    await page.getByLabel('Email').fill(`s${newMobile(info)}@example.com`);
     await page.getByRole('button', { name: 'Send code' }).click();
     await expect(page.getByText('Sent to s•••@example.com')).toBeVisible();
 });
@@ -36,5 +36,5 @@ test('a remembered device stays signed in after the browser is closed', async ({
     await context.clearCookies();
     await context.addCookies(cookies.filter((cookie) => cookie.name === 'device'));
     await page.goto('/home');
-    await expect(page).toHaveURL(/home/);
+    await expect(page).toHaveURL(/start/);
 });
