@@ -1,17 +1,14 @@
-import { Head } from '@inertiajs/react';
+import { Page, useCompany } from '../app/page';
+import { Card } from '../kit';
 
-interface Props {
-    company: { id: string; name: string };
-}
+export default function CompanyHome() {
+    const company = useCompany();
 
-export default function CompanyHome({ company }: Props) {
     return (
-        <>
-            <Head title={company.name} />
-            <main className="mx-auto max-w-3xl p-6">
-                <h1 className="text-3xl font-bold">{company.name}</h1>
-                <p className="mt-2 text-lg text-muted">Your company is ready. The first screens arrive in Sprint 1.</p>
-            </main>
-        </>
+        <Page title={`Welcome, ${company.person}`} note="Your company is ready.">
+            <Card title="Bills open soon">
+                <p>You can already add the people you work with.</p>
+            </Card>
+        </Page>
     );
 }

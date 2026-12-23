@@ -29,7 +29,11 @@ test('an owner goes from nothing to a ready company', async ({ page }, info) => 
     await isUsable(page, info);
 
     await page.getByRole('button', { name: 'Continue' }).click();
-    await expect(page.getByRole('heading', { name: 'Sample IT Services' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Who works with you?' })).toBeVisible();
+    await isUsable(page, info);
+    await page.getByRole('button', { name: 'Skip for now' }).click();
+    await expect(page.getByRole('heading', { name: 'Welcome, Sunil' })).toBeVisible();
+    await isUsable(page, info);
     noErrors();
 });
 

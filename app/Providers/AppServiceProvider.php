@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Modules\Companies\Support\CurrentMember;
 use App\Support\Company\CompanyAwarePostgresConnector;
 use App\Support\Company\CompanyContext;
 use App\Support\India\GstLookup;
@@ -23,6 +24,7 @@ final class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(CompanyContext::class);
+        $this->app->scoped(CurrentMember::class);
         $this->app->bind(GstLookup::class, NoGstLookup::class);
         $this->app->bind('db.connector.pgsql', CompanyAwarePostgresConnector::class);
     }

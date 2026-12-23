@@ -117,9 +117,9 @@ final readonly class SetupController
     {
         $data = $request->validate(['sells' => ['required', Rule::in(['services'])]], ['sells.*' => 'Choose what you sell.']);
         $company = $this->company();
-        $company->update(['sells' => $data['sells'], 'setup_step' => null]);
+        $company->update(['sells' => $data['sells'], 'setup_step' => 3]);
 
-        return to_route('company.home', $company->id);
+        return to_route('setup.people', $company->id);
     }
 
     private function company(): Company

@@ -50,6 +50,12 @@ final readonly class SignInController
             throw ValidationException::withMessages(['contact' => $e->getMessage()]);
         }
 
+        return $this->sendTo($request, $contact);
+    }
+
+    /** Also used by an invite, where the contact is already known. */
+    public function sendTo(Request $request, Contact $contact): RedirectResponse
+    {
         $this->limit($request, $contact);
         $this->sendCode->handle($contact);
         $request->session()->put(self::SESSION, ['contact' => $contact->value, 'channel' => $contact->channel()->value, 'sent_at' => now()->getTimestamp()]);

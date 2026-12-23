@@ -63,7 +63,9 @@ it('continues where the owner stopped', function () use ($company): void {
     $id = $company()->id;
 
     $this->get("/c/{$id}")->assertRedirect("/c/{$id}/setup/sells");
-    $this->post("/c/{$id}/setup/sells", ['sells' => 'services'])->assertRedirect();
+    $this->post("/c/{$id}/setup/sells", ['sells' => 'services'])->assertRedirect("/c/{$id}/setup/people");
+    $this->get("/c/{$id}")->assertRedirect("/c/{$id}/setup/people");
+    $this->post("/c/{$id}/setup/people")->assertRedirect("/c/{$id}");
     $this->get("/c/{$id}")->assertOk();
 });
 

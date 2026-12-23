@@ -30,6 +30,8 @@ final class User extends Authenticatable
 
     protected $fillable = ['name', 'mobile', 'email', 'language'];
 
+    protected $attributes = ['mobile' => null, 'email' => null];
+
     protected $hidden = ['remember_token'];
 
     /** There is no password. Laravel asks for one when it signs a person in. */

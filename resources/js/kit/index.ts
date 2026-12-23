@@ -1,3 +1,4 @@
+export { Avatar } from './avatar';
 export { Button } from './button';
 export { Card, Row } from './card';
 export { Check } from './check';

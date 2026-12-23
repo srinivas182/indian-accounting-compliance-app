@@ -18,7 +18,7 @@ beforeEach(function (): void {
 it('opens a company for its member', function (): void {
     $this->actingAs($this->sunil)->get("/c/{$this->first->id}")
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->component('company-home')->where('company.name', 'First Company'));
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('company-home')->where('shell.company.name', 'First Company'));
 });
 
 it('answers "not found" to a member of another company', function (): void {

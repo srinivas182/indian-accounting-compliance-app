@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\WhatsApp;
 
+use App\Support\Messages\Message;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -27,6 +28,21 @@ final class WhatsApp
                     ['type' => 'body', 'parameters' => [['type' => 'text', 'text' => $code]]],
                     ['type' => 'button', 'sub_type' => 'url', 'index' => '0', 'parameters' => [['type' => 'text', 'text' => $code]]],
                 ],
+            ],
+        ]);
+    }
+
+    /** Uses an approved message with three parts: title, details and a link. */
+    public function sendMessage(string $to, Message $message): void
+    {
+        $text = fn (string $words): array => ['type' => 'text', 'text' => (string) preg_replace('/\s+/', ' ', $words)];
+
+        $this->send($to, [
+            'type' => 'template',
+            'template' => [
+                'name' => $message->template,
+                'language' => ['code' => 'en'],
+                'components' => [['type' => 'body', 'parameters' => [$text($message->title), $text(implode(' ', $message->lines)), $text($message->url ?? (string) config('app.url'))]]],
             ],
         ]);
     }
