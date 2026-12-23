@@ -1,0 +1,76 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    name: No passwords or keys in the code
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.24.3 git /repo --redact --verbose
+
+  server:
+    name: Server code and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_PASSWORD: local-only }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.4', extensions: 'pdo_pgsql, intl, gd, zip', coverage: none }
+      - run: psql -v ON_ERROR_STOP=1 -q -h 127.0.0.1 -U postgres -f docker/init-db.sql
+        env: { PGPASSWORD: local-only }
+      - run: composer install --prefer-dist --no-interaction
+      - run: cp .env.example .env && php artisan key:generate
+      - run: composer audit
+      - run: vendor/bin/pint --test
+      - run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+      - run: vendor/bin/pest
+
+  website:
+    name: Website code and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm audit --prod --audit-level high
+      - run: pnpm types
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
+
+  image:
+    name: Server image builds
+    needs: [server, website]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t app:check .
+      - name: It starts and answers
+        run: |
+          docker run -d --name app -p 8080:8080 -e APP_KEY=base64:$(openssl rand -base64 32) -e SESSION_DRIVER=array -e CACHE_STORE=array -e LOG_CHANNEL=stderr app:check
+          for i in $(seq 20); do curl -fsS http://127.0.0.1:8080/ -o /dev/null && exit 0; sleep 1; done
+          docker logs app; exit 1

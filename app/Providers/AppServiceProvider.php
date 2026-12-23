@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Support\Company\CompanyAwarePostgresConnector;
+use App\Support\Company\CompanyContext;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\ServiceProvider;
+
+final class AppServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->scoped(CompanyContext::class);
+        $this->app->bind('db.connector.pgsql', CompanyAwarePostgresConnector::class);
+    }
+
+    public function boot(): void
+    {
+        // Mistakes such as slow repeated queries or unknown fields fail while building.
+        Model::shouldBeStrict(! $this->app->isProduction());
+        DB::prohibitDestructiveCommands($this->app->isProduction());
+
+        // Every background job starts with no company and must choose its own.
+        Event::listen(function (JobProcessing $event): void {
+            if ($event->connectionName !== 'sync') {
+                app(CompanyContext::class)->clear();
+            }
+        });
+    }
+}
