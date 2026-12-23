@@ -1,23 +1,29 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/anek-latin';
 
-/* One place for the look. Sprint 0C adds the full design kit on top of this. */
+/* One place for the look. Every colour pair here passes 4.5:1 for text. */
 @theme {
     --font-sans: 'Anek Latin Variable', system-ui, sans-serif;
     --color-ink: #12141a;
-    --color-muted: #5a6072;
+    --color-muted: #555b6c;
     --color-line: #e2e5ed;
+    --color-edge: #868da1;
     --color-soft: #f5f6fa;
+    --color-focus: #5b78ff;
     --color-brand: #2146e8;
+    --color-brand-dark: #1737b5;
     --color-brand-soft: #e8edff;
-    --color-good: #0a7547;
-    --color-warn: #875000;
-    --color-bad: #b3261e;
+    --color-good: #08673e;
+    --color-good-soft: #e0f5ea;
+    --color-warn: #7a4800;
+    --color-warn-soft: #ffeecf;
+    --color-bad: #a8231b;
+    --color-bad-soft: #fde7e5;
 }
 
 @layer base {
     html { color: var(--color-ink); background: #fff; font-size: 16px; }
-    :focus-visible { outline: 3px solid #8ea2ff; outline-offset: 2px; }
+    :focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
     button { cursor: pointer; }
     @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after { animation: none !important; transition: none !important; }

@@ -10,5 +10,5 @@ export default defineConfig({
         tailwindcss(),
     ],
     server: { watch: { ignored: ['**/storage/framework/views/**'] } },
-    test: { environment: 'jsdom', include: ['resources/js/**/*.test.tsx'] },
+    test: { environment: 'jsdom', include: ['resources/js/**/*.test.{ts,tsx}'] },
 });

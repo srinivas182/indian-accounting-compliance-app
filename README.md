@@ -20,7 +20,7 @@ composer dev
 
 ```sh
 composer check
-pnpm types && pnpm lint && pnpm test && pnpm build
+pnpm types && pnpm lint && pnpm test && pnpm build && pnpm browser
 ```
 
 ## Three rules for this repo
@@ -35,5 +35,6 @@ pnpm types && pnpm lint && pnpm test && pnpm build
 |---|---|
 | `app/Modules` | One folder for each part: Identity, Companies, History |
 | `app/Support/Company` | Keeps companies apart |
+| `resources/js/kit` | The parts every screen is made from. Open `/design-kit` to see them |
 | `resources/js/pages` | The screens |
 | `docs/decisions` | Why we chose what we chose |
