@@ -61,9 +61,27 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
+  browser:
+    name: Pages work on a phone and a computer
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.4', extensions: 'pdo_pgsql, intl, gd, zip', coverage: none }
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: composer install --prefer-dist --no-interaction
+      - run: cp .env.example .env && php artisan key:generate
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm browser
+
   image:
     name: Server image builds
-    needs: [server, website]
+    needs: [server, website, browser]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

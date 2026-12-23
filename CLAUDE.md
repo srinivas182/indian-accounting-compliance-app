@@ -9,4 +9,5 @@
 - Controllers stay thin. Work happens in `app/Modules/*/Actions`.
 - This repo is public for now. No real customer data, no keys, no passwords.
 - Migrations: `php artisan migrate --database=owner`.
-- Before a pull request: `composer check`, then `pnpm types && pnpm lint && pnpm test && pnpm build`.
+- Before a pull request: `composer check`, then `pnpm types && pnpm lint && pnpm test && pnpm build && pnpm browser`.
+- Build screens from `resources/js/kit`. See them at `/design-kit`. Add each new page to `e2e/every-page.spec.ts`.

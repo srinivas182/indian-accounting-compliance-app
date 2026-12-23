@@ -1,0 +1,109 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Icon, type IconName } from './icon';
+
+export interface MenuItem {
+    label: string;
+    href: string;
+    icon: IconName;
+    count?: number;
+}
+
+interface Props {
+    company: string;
+    person: string;
+    personRole: string;
+    menu: readonly MenuItem[];
+    current: string;
+    children: ReactNode;
+}
+
+function Menu({ menu, current, small = false }: Pick<Props, 'menu' | 'current'> & { small?: boolean }) {
+    return (
+        <ul className="space-y-0.5">
+            {menu.map((item) => (
+                <li key={item.href}>
+                    <a
+                        href={item.href}
+                        aria-current={item.href === current ? 'page' : undefined}
+                        title={small ? item.label : undefined}
+                        className={`flex min-h-11 items-center gap-3 rounded-[9px] px-3 text-[#c6cad6] hover:bg-white/10 aria-[current=page]:bg-white/15 aria-[current=page]:font-semibold aria-[current=page]:text-white ${small ? 'justify-center px-0' : ''}`}
+                    >
+                        <Icon name={item.icon} />
+                        <span className={small ? 'sr-only' : ''}>{item.label}</span>
+                        {item.count ? (
+                            <span className={`ml-auto rounded-full bg-brand px-2 text-sm font-bold text-white ${small ? 'sr-only' : ''}`}>
+                                {item.count}
+                                <span className="sr-only"> waiting</span>
+                            </span>
+                        ) : null}
+                    </a>
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+/** The frame round every page. The menu button folds the menu on a computer and opens it on a phone. */
+export function Shell({ company, person, personRole, menu, current, children }: Props) {
+    const [small, setSmall] = useState(false);
+    const [open, setOpen] = useState(false);
+    const drawer = useRef<HTMLDialogElement>(null);
+
+    useEffect(() => {
+        if (open) drawer.current?.showModal();
+        else drawer.current?.close();
+    }, [open]);
+
+    const who = (
+        <p className="border-t border-white/15 px-3 pt-3 text-white">
+            <span className="block font-semibold">{person}</span>
+            <span className="text-[#a6abba]">{personRole}</span>
+        </p>
+    );
+
+    return (
+        <div className="flex min-h-dvh bg-white">
+            <a href="#content" className="sr-only z-50 rounded-md bg-white p-3 font-semibold focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
+                Skip to the page
+            </a>
+            <nav aria-label="Main menu" className={`sticky top-0 hidden h-dvh shrink-0 flex-col justify-between bg-ink p-3 lg:flex ${small ? 'w-17' : 'w-58'}`}>
+                <div>
+                    <p className="px-3 pt-1 pb-4 text-xl font-extrabold text-white">{small ? 'P' : 'PakkaBill'}</p>
+                    <Menu menu={menu} current={current} small={small} />
+                </div>
+                {!small && who}
+            </nav>
+            <dialog ref={drawer} aria-label="Main menu" onClose={() => setOpen(false)} className="m-0 h-dvh max-h-none w-72 max-w-[85vw] bg-ink p-3 text-white backdrop:bg-ink/60 lg:hidden">
+                <div className="flex h-full flex-col justify-between">
+                    <div>
+                        <div className="flex items-center justify-between pb-3 pl-3">
+                            <p className="text-xl font-extrabold">PakkaBill</p>
+                            <button type="button" onClick={() => setOpen(false)} className="grid size-11 place-items-center rounded-[9px] hover:bg-white/10">
+                                <Icon name="close" />
+                                <span className="sr-only">Close menu</span>
+                            </button>
+                        </div>
+                        <Menu menu={menu} current={current} />
+                    </div>
+                    {who}
+                </div>
+            </dialog>
+            <div className="min-w-0 grow">
+                <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-white px-3 py-2 sm:px-5">
+                    <button type="button" onClick={() => setSmall(!small)} aria-expanded={!small} className="hidden size-11 place-items-center rounded-[9px] hover:bg-soft lg:grid">
+                        <Icon name="menu" />
+                        <span className="sr-only">Menu</span>
+                    </button>
+                    <button type="button" onClick={() => setOpen(true)} aria-expanded={open} className="grid size-11 place-items-center rounded-[9px] hover:bg-soft lg:hidden">
+                        <Icon name="menu" />
+                        <span className="sr-only">Open menu</span>
+                    </button>
+                    <p className="font-semibold">{company}</p>
+                </header>
+                <main id="content" tabIndex={-1} className="p-4 outline-none sm:p-6">
+                    {children}
+                </main>
+            </div>
+        </div>
+    );
+}
