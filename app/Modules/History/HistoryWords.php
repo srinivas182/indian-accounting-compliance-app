@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\History;
+
+use App\Modules\History\Models\HistoryEntry;
+use App\Modules\Settings\SettingsPages;
+use App\Support\Money\Rupees;
+
+/** Turns one line of history into words an owner understands. */
+final class HistoryWords
+{
+    private const PERMISSIONS = ['see_profit' => 'see profit', 'see_salaries' => 'see salaries', 'download_pack' => 'download the pack'];
+
+    /** @return array{text: string, before: string|null} */
+    public function for(HistoryEntry $entry): array
+    {
+        $before = $entry->before ?? [];
+        $after = $entry->after ?? [];
+        $name = $this->text($after['name'] ?? $before['name'] ?? '');
+
+        return match ($entry->action) {
+            'company.created' => ['text' => "created {$name}", 'before' => null],
+            'person.invited' => ['text' => "invited {$name} as {$this->text($after['role'] ?? '')}", 'before' => null],
+            'person.joined' => ['text' => "joined as {$this->text($after['role'] ?? '')}", 'before' => null],
+            'person.removed' => ['text' => "removed {$name}", 'before' => null],
+            'person.changed' => ['text' => "changed what {$name} can do: ".$this->person($after), 'before' => $this->person($before)],
+            'preview.started' => ['text' => "looked at the app as {$name}", 'before' => null],
+            'signed.in' => ['text' => 'signed in with '.$this->text($after['device'] ?? 'a device'), 'before' => null],
+            'settings.changed' => ['text' => 'changed '.$this->settings($after), 'before' => $this->settings($before)],
+            default => ['text' => trim(str_replace(['.', '_'], ' ', $entry->action).' '.$name), 'before' => null],
+        };
+    }
+
+    /** @param array<string, mixed> $state */
+    private function person(array $state): string
+    {
+        $words = [$this->text($state['role'] ?? '')];
+
+        foreach ((array) ($state['allowed'] ?? []) as $permission) {
+            $words[] = 'can '.(self::PERMISSIONS[$this->text($permission)] ?? $this->text($permission));
+        }
+
+        $limit = $state['approve_limit_paise'] ?? 0;
+
+        if (is_int($limit) && $limit > 0) {
+            $words[] = 'can approve up to '.Rupees::format($limit);
+        }
+
+        return implode(', ', $words);
+    }
+
+    /** @param array<string, mixed> $state */
+    private function settings(array $state): string
+    {
+        $page = SettingsPages::all()[$this->text($state['page'] ?? '')] ?? null;
+        $words = [];
+
+        foreach ((array) ($state['values'] ?? []) as $key => $value) {
+            $field = array_find($page['fields'] ?? [], fn (array $f): bool => $f['key'] === $key);
+            $words[] = ($field['label'] ?? $key).': '.match (true) {
+                $value === null || $value === '' => 'empty',
+                is_bool($value) => $value ? 'on' : 'off',
+                ($field['kind'] ?? '') === 'money' && is_int($value) => Rupees::format($value),
+                ($field['kind'] ?? '') === 'list' => array_find($field['options'] ?? [], fn (array $o): bool => $o['value'] === $value)['label'] ?? $this->text($value),
+                default => $this->text($value),
+            };
+        }
+
+        return implode(', ', $words);
+    }
+
+    private function text(mixed $value): string
+    {
+        return is_scalar($value) ? (string) $value : '';
+    }
+}

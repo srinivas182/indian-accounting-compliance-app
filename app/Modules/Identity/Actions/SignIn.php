@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Actions;
 
+use App\Modules\Companies\Models\Membership;
+use App\Modules\History\History;
 use App\Modules\Identity\Models\Device;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Support\DeviceName;
+use App\Support\Company\CompanyContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
@@ -14,6 +17,8 @@ use Illuminate\Support\Str;
 
 final readonly class SignIn
 {
+    public function __construct(private CompanyContext $context, private History $history) {}
+
     /** Signs the person in on this browser and writes the browser down, so they can end it later. */
     public function handle(Request $request, User $user, bool $remember): Device
     {
@@ -38,6 +43,20 @@ final readonly class SignIn
             ? Cookie::make(Device::COOKIE, $token, Device::REMEMBER_DAYS * 24 * 60, httpOnly: true, sameSite: 'lax')
             : Cookie::forget(Device::COOKIE));
 
+        $this->writeHistory($user, $device);
+
         return $device;
+    }
+
+    /** Each company of this person can see that they signed in. */
+    private function writeHistory(User $user, Device $device): void
+    {
+        $this->context->actAs($user->id);
+
+        foreach (Membership::query()->where('user_id', $user->id)->whereNull('ended_at')->pluck('company_id') as $companyId) {
+            $this->context->run((string) $companyId, fn () => $this->history->record('signed.in', $user, after: ['device' => $device->name], byUserId: $user->id));
+        }
+
+        $this->context->clear();
     }
 }

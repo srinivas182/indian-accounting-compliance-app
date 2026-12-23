@@ -68,7 +68,7 @@ export function Page({ title, note, action, children }: Props) {
     const current = shell.menu.filter((item) => path === item.href || path.startsWith(`${item.href}/`)).sort((a, b) => b.href.length - a.href.length)[0];
 
     return (
-        <Shell company={shell.company.name} person={shell.person} personRole={shell.role} menu={shell.menu} current={current?.href ?? ''}>
+        <Shell company={shell.company.name} person={shell.person} personRole={shell.role} personHref={`/c/${shell.company.id}/you`} menu={shell.menu} current={current?.href ?? ''}>
             <Head title={title} />
             <div className="mx-auto max-w-6xl space-y-5">
                 {shell.preview && (

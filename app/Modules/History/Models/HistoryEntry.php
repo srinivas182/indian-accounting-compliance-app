@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\History\Models;
 
+use App\Modules\Identity\Models\User;
 use App\Support\Company\BelongsToCompany;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 /**
@@ -19,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property array<string, mixed>|null $before
  * @property array<string, mixed>|null $after
  * @property Carbon $created_at
+ * @property-read User|null $user
  */
 final class HistoryEntry extends Model
 {
@@ -29,6 +32,12 @@ final class HistoryEntry extends Model
     protected $table = 'history';
 
     protected $fillable = ['user_id', 'action', 'subject_type', 'subject_id', 'before', 'after'];
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     protected function casts(): array
     {
