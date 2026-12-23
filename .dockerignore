@@ -1,0 +1,11 @@
+.git
+.env
+.env.*
+!.env.example
+node_modules
+vendor
+public/build
+storage/logs/*
+storage/framework/cache/data/*
+tests
+docs
