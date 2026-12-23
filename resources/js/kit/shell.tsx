@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon, type IconName } from './icon';
 
@@ -17,13 +18,14 @@ interface Props {
     children: ReactNode;
 }
 
-function Menu({ menu, current, small = false }: Pick<Props, 'menu' | 'current'> & { small?: boolean }) {
+function Menu({ menu, current, small = false, onPick }: Pick<Props, 'menu' | 'current'> & { small?: boolean; onPick?: () => void }) {
     return (
         <ul className="space-y-0.5">
             {menu.map((item) => (
                 <li key={item.href}>
-                    <a
+                    <Link
                         href={item.href}
+                        onClick={onPick}
                         aria-current={item.href === current ? 'page' : undefined}
                         title={small ? item.label : undefined}
                         className={`flex min-h-11 items-center gap-3 rounded-[9px] px-3 text-[#c6cad6] hover:bg-white/10 aria-[current=page]:bg-white/15 aria-[current=page]:font-semibold aria-[current=page]:text-white ${small ? 'justify-center px-0' : ''}`}
@@ -36,7 +38,7 @@ function Menu({ menu, current, small = false }: Pick<Props, 'menu' | 'current'> 
                                 <span className="sr-only"> waiting</span>
                             </span>
                         ) : null}
-                    </a>
+                    </Link>
                 </li>
             ))}
         </ul>
@@ -55,10 +57,15 @@ export function Shell({ company, person, personRole, menu, current, children }: 
     }, [open]);
 
     const who = (
-        <p className="border-t border-white/15 px-3 pt-3 text-white">
-            <span className="block font-semibold">{person}</span>
-            <span className="text-[#a6abba]">{personRole}</span>
-        </p>
+        <div className="border-t border-white/15 px-3 pt-3 text-white">
+            <p className="font-semibold">{person}</p>
+            <div className="flex items-center justify-between">
+                <p className="text-[#a6abba]">{personRole}</p>
+                <Link href="/sign-out" method="post" as="button" className="min-h-11 rounded-md px-2 text-[#c6cad6] underline underline-offset-4 hover:text-white">
+                    Sign out
+                </Link>
+            </div>
+        </div>
     );
 
     return (
@@ -83,7 +90,7 @@ export function Shell({ company, person, personRole, menu, current, children }: 
                                 <span className="sr-only">Close menu</span>
                             </button>
                         </div>
-                        <Menu menu={menu} current={current} />
+                        <Menu menu={menu} current={current} onPick={() => setOpen(false)} />
                     </div>
                     {who}
                 </div>

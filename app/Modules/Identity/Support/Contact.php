@@ -55,6 +55,12 @@ final readonly class Contact
         return $this->isEmail ? 'email' : 'mobile';
     }
 
+    /** Easy to read: +91 98765 43210. */
+    public static function pretty(?string $value): string
+    {
+        return (string) preg_replace('/^\+91(\d{5})(\d{5})$/', '+91 $1 $2', (string) $value);
+    }
+
     /** Enough to recognise it, not enough to copy it. */
     public function hidden(): string
     {

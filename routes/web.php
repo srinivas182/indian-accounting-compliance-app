@@ -6,6 +6,8 @@ use App\Modules\Companies\Http\ChooseCompany;
 use App\Modules\Companies\Http\SetupController;
 use App\Modules\Companies\Http\ShowCompanyHome;
 use App\Modules\Identity\Http\SignInController;
+use App\Modules\People\Http\InviteController;
+use App\Modules\People\Http\PeopleController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -29,6 +31,11 @@ Route::middleware('auth')->group(function (): void {
     });
 });
 
+Route::controller(InviteController::class)->middleware('throttle:30,1')->group(function (): void {
+    Route::get('/invite/{companyId}/{token}', 'show')->name('invite');
+    Route::post('/invite/{companyId}/{token}', 'accept');
+});
+
 Route::middleware(['auth', 'company'])->prefix('c/{company}')->group(function (): void {
     Route::get('/', ShowCompanyHome::class)->name('company.home');
 
@@ -36,6 +43,19 @@ Route::middleware(['auth', 'company'])->prefix('c/{company}')->group(function ()
         Route::get('/setup/sells', 'showSells')->name('setup.sells');
         Route::post('/setup/sells', 'saveSells');
     });
+
+    Route::middleware('may:manage_people')->controller(PeopleController::class)->group(function (): void {
+        Route::get('/setup/people', 'setup')->name('setup.people');
+        Route::post('/setup/people', 'finishSetup');
+        Route::get('/people', 'index')->name('people');
+        Route::post('/people/invites', 'invite')->middleware('throttle:60,60');
+        Route::post('/people/invites/{id}/again', 'inviteAgain')->middleware('throttle:20,60')->whereUuid('id');
+        Route::delete('/people/invites/{id}', 'cancelInvite')->whereUuid('id');
+        Route::put('/people/{id}', 'change')->whereUuid('id');
+        Route::delete('/people/{id}', 'remove')->whereUuid('id');
+        Route::post('/people/{id}/preview', 'startPreview')->whereUuid('id');
+    });
+    Route::post('/people/preview/stop', [PeopleController::class, 'stopPreview'])->name('people.preview.stop');
 });
 
 // The parts every screen is made from. Only for people building the app.

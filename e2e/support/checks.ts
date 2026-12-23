@@ -14,8 +14,8 @@ export async function isUsable(page: Page, info: TestInfo) {
     if (info.project.name === 'phone') {
         const small = await page.evaluate(() =>
             [...document.querySelectorAll<HTMLElement>('button, a[href], label:has(input), input:not(.sr-only), select, textarea')]
-                .filter((e) => e.offsetParent && !e.closest('.sr-only, label') && !e.classList.contains('sr-only'))
-                .concat([...document.querySelectorAll<HTMLElement>('label:has(input)')])
+                .filter((e) => !e.closest('.sr-only') && !(e.tagName === 'INPUT' && e.closest('label')))
+                .filter((e) => e.getClientRects().length > 0)
                 .filter((e) => e.getBoundingClientRect().height < 44)
                 .map((e) => e.textContent?.trim() || e.getAttribute('aria-label')),
         );
@@ -45,4 +45,17 @@ export async function signIn(page: Page, mobile: string) {
     await page.getByLabel('6-digit code').fill('482916');
     await page.getByRole('button', { name: 'Continue' }).click();
     await page.waitForURL((url) => !url.pathname.startsWith('/sign-in'));
+}
+
+/** Signs in a new owner and makes a ready company. Ends on its home page. */
+export async function startCompany(page: Page, info: TestInfo, name = 'Sample IT Services') {
+    await signIn(page, newMobile(info));
+    await page.getByRole('button', { name: 'I have no GST number' }).click();
+    await page.getByLabel('Company name').fill(name);
+    await page.getByLabel('State').selectOption({ label: 'Karnataka' });
+    await page.getByLabel('Your name').fill('Sunil');
+    await page.getByRole('button', { name: 'Yes, this is my company' }).click();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByRole('button', { name: 'Skip for now' }).click();
+    await page.waitForURL(/\/c\/[0-9a-f-]+$/);
 }
