@@ -16,6 +16,7 @@ final class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
+            'done' => fn () => $request->session()->get('done'),
             'app' => ['name' => config('app.name')],
         ];
     }

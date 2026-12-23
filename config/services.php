@@ -16,6 +16,18 @@ return [
     |
     */
 
+    // Without a token, WhatsApp messages are not sent. See README.
+    'whatsapp' => [
+        'token' => env('WHATSAPP_TOKEN'),
+        'phone_id' => env('WHATSAPP_PHONE_ID'),
+        'version' => env('WHATSAPP_VERSION', 'v24.0'),
+        'code_template' => env('WHATSAPP_CODE_TEMPLATE', 'sign_in_code'),
+    ],
+
+    'brevo' => [
+        'key' => env('BREVO_API_KEY'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

@@ -10,7 +10,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\ServiceProvider;
+use Symfony\Component\HttpClient\HttpClient;
+use Symfony\Component\Mailer\Bridge\Brevo\Transport\BrevoTransportFactory;
+use Symfony\Component\Mailer\Transport\Dsn;
 
 final class AppServiceProvider extends ServiceProvider
 {
@@ -25,6 +29,10 @@ final class AppServiceProvider extends ServiceProvider
         // Mistakes such as slow repeated queries or unknown fields fail while building.
         Model::shouldBeStrict(! $this->app->isProduction());
         DB::prohibitDestructiveCommands($this->app->isProduction());
+
+        Mail::extend('brevo', fn () => (new BrevoTransportFactory(null, HttpClient::create()))->create(
+            new Dsn('brevo+api', 'default', (string) config('services.brevo.key')),
+        ));
 
         // Every background job starts with no company and must choose its own.
         Event::listen(function (JobProcessing $event): void {
