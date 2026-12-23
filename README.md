@@ -1,0 +1,39 @@
+# Indian accounting and compliance app
+
+Bills, vouchers, invoices, bank matching and a monthly pack for the CA. Built for small Indian companies.
+PakkaBill is a working name.
+
+**Status:** Sprint 0. Not ready for real use.
+
+## Run it on your computer
+
+You need PHP 8.3 or newer, Composer, Node 22, pnpm and Docker.
+
+```sh
+docker compose up -d
+composer setup
+php artisan db:seed --database=pgsql   # optional sample people
+composer dev
+```
+
+## Check your work
+
+```sh
+composer check
+pnpm types && pnpm lint && pnpm test && pnpm build
+```
+
+## Three rules for this repo
+
+1. **No real data.** Statements, bills, names or numbers from a real company never go here. Use made-up samples.
+2. **No passwords or keys.** They live in the server settings. Every change is scanned.
+3. **Every table with company data is protected.** See [how companies are kept apart](docs/decisions/001-company-separation.md).
+
+## Where things are
+
+| Folder | Holds |
+|---|---|
+| `app/Modules` | One folder for each part: Identity, Companies, History |
+| `app/Support/Company` | Keeps companies apart |
+| `resources/js/pages` | The screens |
+| `docs/decisions` | Why we chose what we chose |
