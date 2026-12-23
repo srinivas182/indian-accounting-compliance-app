@@ -35,7 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
-        with: { php-version: '8.4', extensions: 'pdo_pgsql, redis, intl, gd, zip', coverage: none }
+        with: { php-version: '8.4', extensions: 'pdo_pgsql, intl, gd, zip', coverage: none }
       - run: psql -v ON_ERROR_STOP=1 -q -h 127.0.0.1 -U postgres -f docker/init-db.sql
         env: { PGPASSWORD: local-only }
       - run: composer install --prefer-dist --no-interaction
