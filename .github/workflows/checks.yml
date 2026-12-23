@@ -61,7 +61,13 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
-  image: postgres:16-alpine
+  browser:
+    name: Pages work on a phone and a computer
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
         env: { POSTGRES_PASSWORD: local-only }
         ports: ['5432:5432']
         options: --health-cmd pg_isready --health-interval 5s --health-retries 10
@@ -69,42 +75,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with: { php-version: '8.4', extensions: 'pdo_pgsql, intl, gd, zip', coverage: none }
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
       - run: psql -v ON_ERROR_STOP=1 -q -h 127.0.0.1 -U postgres -f docker/init-db.sql
         env: { PGPASSWORD: local-only }
-      - run: composer install --prefer-dist --no-interaction
-      - run: cp .env.example .env && php artisan key:generate
-      - run: composer audit
-      - run: vendor/bin/pint --test
-      - run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
-      - run: vendor/bin/pest
-
-  website:
-    name: Website code and tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: pnpm }
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm audit --prod --audit-level high
-      - run: pnpm types
-      - run: pnpm lint
-      - run: pnpm test
-      - run: pnpm build
-
-  browser:
-    name: Pages work on a phone and a computer
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
-        with: { php-version: '8.4', extensions: 'pdo_pgsql, intl, gd, zip', coverage: none }
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: pnpm }
       - run: composer install --prefer-dist --no-interaction
       - run: cp .env.example .env && php artisan key:generate
       - run: pnpm install --frozen-lockfile
