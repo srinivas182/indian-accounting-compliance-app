@@ -84,8 +84,8 @@ jobs:
       - run: cp .env.example .env && php artisan key:generate
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm browser
+        env: { CHROMIUM_PATH: /usr/bin/google-chrome }
 
   image:
     name: Server image builds
