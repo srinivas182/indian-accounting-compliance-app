@@ -22,6 +22,9 @@ use App\Modules\Expenses\Support\CategoryGuesser;
 use App\Modules\Expenses\Support\DuplicateFinder;
 use App\Modules\Expenses\Support\TypedExpense;
 use App\Modules\History\History;
+use App\Modules\Months\MonthIsClosed;
+use App\Modules\Questions\AskQuestion;
+use App\Modules\Questions\Models\Question;
 use App\Support\Money\Rupees;
 use Carbon\CarbonImmutable;
 use DomainException;
@@ -40,16 +43,21 @@ final readonly class Bot
 
     public function __construct(
         private CurrentMember $member, private Questions $questions, private CategoryGuesser $guesser, private SaveExpense $save, private CancelExpense $cancel,
-        private AddBill $addBill, private StoreDocument $store, private DuplicateFinder $duplicates, private Decide $decide, private History $history,
+        private AddBill $addBill, private StoreDocument $store, private DuplicateFinder $duplicates, private Decide $decide, private History $history, private AskQuestion $ask,
     ) {}
 
     public function answer(Incoming $in, Talk $talk): Reply
     {
-        $reply = match (true) {
-            $in->choice !== null => $this->choice($in->choice, $talk),
-            $in->file !== null => $this->file($in, $talk),
-            default => $this->words(trim((string) preg_replace('/\s+/u', ' ', $in->text)), $talk),
-        };
+        try {
+            $reply = match (true) {
+                $in->choice !== null => $this->choice($in->choice, $talk),
+                $in->file !== null => $this->file($in, $talk),
+                default => $this->words(trim((string) preg_replace('/\s+/u', ' ', $in->text)), $talk),
+            };
+        } catch (MonthIsClosed $e) {
+            $reply = new Reply($e->getMessage());
+        }
+
         $talk->save();
 
         return $reply;
@@ -89,7 +97,7 @@ final readonly class Bot
     {
         $about = (string) $talk->about;
 
-        if (in_array($talk->step, ['reject', 'question', 'answer'], true)) {
+        if (in_array($talk->step, ['reject', 'question', 'answer', 'reply'], true)) {
             return $this->note($talk->step, $about, Str::limit($text, 300, ''), $talk);
         }
 
@@ -247,6 +255,18 @@ final readonly class Bot
             return $this->hello();
         }
 
+        if ($do === 'reply') {
+            $question = $this->question($id);
+
+            if ($question === null) {
+                return new Reply('This question is closed already.');
+            }
+
+            $talk->wait('reply', $id);
+
+            return new Reply("About {$question->about}:\n“{$question->body}”\n\nType your answer.");
+        }
+
         if (in_array($do, ['yes', 'reject', 'question', 'answer'], true)) {
             return $this->approval($do, $id, $more, $talk);
         }
@@ -320,6 +340,13 @@ final readonly class Bot
         $talk->done();
 
         try {
+            if ($step === 'reply') {
+                $question = $this->question($id) ?? throw new DomainException('This question is closed already.');
+                $this->ask->answer($question, $this->member->get()->loadMissing('user'), $text);
+
+                return new Reply('Sent. Thank you.');
+            }
+
             if ($step === 'answer') {
                 $expense = $this->mine($id) ?? throw new DomainException('I cannot find this expense any more.');
                 Comment::create(['subject_type' => 'Expense', 'subject_id' => $expense->id, 'user_id' => $this->member->userId(), 'body' => $text]);
@@ -484,6 +511,13 @@ final readonly class Bot
             preg_match('/\b(own|my|myself|pocket|me)\b/i', $text) === 1 => PaidFrom::Own,
             default => null,
         };
+    }
+
+    private function question(string $id): ?Question
+    {
+        $me = $this->member->userId();
+
+        return Question::query()->with('asker', 'assignee')->open()->where(fn ($q) => $q->where('assigned_to', $me)->orWhere('asked_by', $me))->find($id);
     }
 
     /** Only this person's own entries can be changed in a chat. */

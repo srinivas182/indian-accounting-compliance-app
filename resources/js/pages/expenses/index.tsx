@@ -9,6 +9,7 @@ import { lineStatus, type ExpenseLine } from './types';
 interface Props {
     month: string;
     monthName: string;
+    noProof: boolean;
     before: string;
     after: string | null;
     search: string;
@@ -17,7 +18,7 @@ interface Props {
     drafts: number;
 }
 
-export default function Expenses({ monthName, before, after, search, totalPaise, expenses, drafts }: Props) {
+export default function Expenses({ monthName, noProof, before, after, search, totalPaise, expenses, drafts }: Props) {
     const company = useCompany();
     const [text, setText] = useState(search);
     const add = company.may('add_expenses') && (
@@ -46,7 +47,7 @@ export default function Expenses({ monthName, before, after, search, totalPaise,
     ];
 
     return (
-        <Page title="Money out" note={search ? `Results for “${search}”` : `${rupees(totalPaise)} in ${monthName}`} action={add}>
+        <Page title="Money out" note={noProof ? `Without a bill or a reason, ${monthName}` : search ? `Results for “${search}”` : `${rupees(totalPaise)} in ${monthName}`} action={add}>
             {drafts > 0 && (
                 <Message look="warn" title={drafts === 1 ? '1 bill is not finished' : `${drafts} bills are not finished`} action={<LinkAsButton href={company.url('/bills')}>Finish them</LinkAsButton>}>
                     A bill is counted after you check it.

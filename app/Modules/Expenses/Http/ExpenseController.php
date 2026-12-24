@@ -21,6 +21,8 @@ use App\Modules\Expenses\Support\DuplicateFinder;
 use App\Modules\Expenses\Support\ExpenseView;
 use App\Modules\Expenses\Support\TypedExpense;
 use App\Modules\History\History;
+use App\Modules\Months\MonthCheck;
+use App\Modules\Questions\QuestionView;
 use App\Modules\StaffMoney\Models\PaybackItem;
 use App\Support\Company\CompanyContext;
 use Carbon\CarbonImmutable;
@@ -38,11 +40,12 @@ final readonly class ExpenseController
 {
     public function __construct(private CurrentMember $member, private ExpenseView $view, private CompanyContext $context, private DuplicateFinder $duplicates, private Approvers $approvers) {}
 
-    public function index(Request $request): Response
+    public function index(Request $request, MonthCheck $check): Response
     {
         $month = $this->month($request->string('month')->toString());
         $search = $request->string('search')->trim()->toString();
-        $query = Expense::query()->visible()->where('status', '!=', ExpenseStatus::Draft)->whereNull('cancelled_at')
+        $noProof = $request->string('show')->toString() === 'no-proof';
+        $query = Expense::query()->visible()->when($noProof, fn ($q) => $q->whereIn('id', $check->withoutProof([$month->toDateString(), $month->endOfMonth()->toDateString()])->select('id')))->where('status', '!=', ExpenseStatus::Draft)->whereNull('cancelled_at')
             ->when($search !== '',
                 fn ($q) => $q->where(fn ($q) => $q->whereLike('purpose', "%{$search}%")->orWhereLike('bill_number', "%{$search}%")
                     ->orWhereHas('payee', fn ($p) => $p->whereLike('name', "%{$search}%"))
@@ -56,6 +59,7 @@ final readonly class ExpenseController
             'before' => $month->subMonth()->format('Y-m'),
             'after' => $month->isSameMonth(now('Asia/Kolkata')) ? null : $month->addMonth()->format('Y-m'),
             'search' => $search,
+            'noProof' => $noProof,
             'totalPaise' => (int) (clone $query)->where('status', ExpenseStatus::Approved)->sum('amount_paise'),
             'expenses' => $query->with('payee', 'category', 'adder', 'voucher')->orderByDesc('spent_on')->orderByDesc('created_at')->limit(500)->get()->map($this->view->line(...))->all(),
             'drafts' => $this->drafts()->count(),
@@ -101,7 +105,7 @@ final readonly class ExpenseController
         return to_route('expenses.show', [$this->context->requireCompanyId(), $expense->id])->with('done', $expense->status === ExpenseStatus::Waiting ? 'Saved. The owner is asked to approve it.' : 'Expense saved.')->with('undo', route('expenses.cancel', [$this->context->requireCompanyId(), $expense->id]));
     }
 
-    public function show(string $company, string $id): Response
+    public function show(string $company, string $id, QuestionView $questions): Response
     {
         $expense = Expense::query()->visible()->with('payee', 'category', 'adder', 'bill', 'voucher')->findOrFail($id);
 
@@ -110,6 +114,7 @@ final readonly class ExpenseController
             'canEdit' => $this->mayEdit($expense),
             'canDecide' => $this->approvers->may($this->member->get(), $expense),
             'comments' => Comment::about($expense),
+            'questions' => $questions->about($expense),
         ]);
     }
 

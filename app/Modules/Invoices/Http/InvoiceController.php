@@ -19,6 +19,7 @@ use App\Modules\Invoices\Models\InvoiceLine;
 use App\Modules\Invoices\Models\Receipt;
 use App\Modules\Invoices\Support\InvoicePaper;
 use App\Modules\Invoices\Support\ServiceCodes;
+use App\Modules\Questions\QuestionView;
 use App\Modules\Settings\Settings;
 use App\Support\Company\CompanyContext;
 use App\Support\India\Countries;
@@ -80,12 +81,13 @@ final readonly class InvoiceController
         return to_route('invoices.show', [$company, $id]);
     }
 
-    public function show(string $company, string $id, MakeFinal $final): Response
+    public function show(string $company, string $id, MakeFinal $final, QuestionView $questions): Response
     {
         $invoice = Invoice::query()->with('customer', 'lines', 'against')->findOrFail($id);
         $isInvoice = $invoice->kind === 'invoice';
 
         return Inertia::render('invoices/show', [
+            'questions' => $questions->about($invoice),
             'invoice' => [
                 ...$this->line($invoice),
                 'explain' => $invoice->supply?->explain(),

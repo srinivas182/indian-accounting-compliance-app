@@ -8,6 +8,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RequireAbility;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\StartCompanyContext;
+use App\Modules\Months\MonthIsClosed;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -40,6 +41,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // Caught by some pages already. Everywhere else the person sees the reason, and nothing was saved.
+        $exceptions->dontReport(MonthIsClosed::class);
+        $exceptions->render(fn (MonthIsClosed $e, Request $request) => $request->expectsJson() ? response()->json(['message' => $e->getMessage()], 422) : back()->withErrors(['month' => $e->getMessage()])->with('done', $e->getMessage()));
 
         // Every problem page says what happened and gives one way to go on.
         $exceptions->respond(function (Response $response, Throwable $e, Request $request): Response {

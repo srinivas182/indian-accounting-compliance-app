@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Page, useCompany } from '../../app/page';
 import { AmountField, Button, Card, Facts, Field, LinkAsButton, LinkRow, Message, Row, SidePanel, Tag } from '../../kit';
 import { money, rupees } from '../../lib/money';
+import { QuestionsHere, type EntryQuestions } from '../questions/here';
 import { PaperView, type Paper } from './paper';
 import { stateWords, type InvoiceLineView } from './types';
 
@@ -25,11 +26,12 @@ interface Props {
     today: string;
     receipts: { id: string; dated: string; receivedPaise: number; tdsPaise: number; chargesPaise: number; exchangePaise: number; settles: string; reference: string | null; cancelled: boolean; hasFira: boolean }[];
     noteList: InvoiceLineView[];
+    questions: EntryQuestions;
 }
 
 type Panel = 'send' | 'receive' | 'note' | null;
 
-export default function ShowInvoice({ invoice, paper, problems, canMake, today, receipts, noteList }: Props) {
+export default function ShowInvoice({ invoice, paper, problems, canMake, today, receipts, noteList, questions }: Props) {
     const company = useCompany();
     const url = company.url(`/invoices/${invoice.id}`);
     const [panel, setPanel] = useState<Panel>(null);
@@ -135,6 +137,7 @@ export default function ShowInvoice({ invoice, paper, problems, canMake, today, 
                             {invoice.currency !== 'INR' && receipts.filter((receipt) => !receipt.cancelled).map((receipt) => <ForeignDetails key={receipt.id} receipt={receipt} mayChange={mayChange} />)}
                         </Card>
                     )}
+                    <QuestionsHere {...questions} />
                     {(noteList.length > 0 || invoice.againstId) && (
                         <Card title="Linked papers">
                             <ul>

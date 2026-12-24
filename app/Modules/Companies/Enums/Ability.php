@@ -19,5 +19,6 @@ enum Ability: string
     case PayPeople = 'pay_people';
     case AskQuestions = 'ask_questions';
     case ManagePeople = 'manage_people';
+    case CloseMonth = 'close_month';
     case ManageCompany = 'manage_company';
 }

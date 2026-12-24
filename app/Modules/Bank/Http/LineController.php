@@ -23,6 +23,7 @@ use App\Modules\Expenses\Models\Category;
 use App\Modules\Expenses\Models\Expense;
 use App\Modules\Expenses\Support\CategoryGuesser;
 use App\Modules\Invoices\Models\Invoice;
+use App\Modules\Questions\QuestionView;
 use App\Support\Company\CompanyContext;
 use App\Support\Money\Money;
 use DomainException;
@@ -41,7 +42,7 @@ final readonly class LineController
 {
     public function __construct(private CompanyContext $context, private CurrentMember $member, private LinkLine $link, private LineView $view) {}
 
-    public function show(string $company, string $id, CategoryGuesser $guesser): Response
+    public function show(string $company, string $id, CategoryGuesser $guesser, QuestionView $questions): Response
     {
         $line = $this->line($id);
         $maybe = $line->maybe === null ? null : $this->view->thing($line->maybe['type'], $line->maybe['id']);
@@ -51,6 +52,7 @@ final readonly class LineController
             'line' => [...$this->view->line($line), 'isIn' => $line->isIn(), 'reference' => $line->reference, 'party' => $line->party === null ? '' : Str::title($line->party), 'categoryId' => $line->category_id, 'means' => $line->means?->value],
             'maybe' => $maybe === null ? null : [...$maybe, 'why' => $line->maybe['why'] ?? '', 'tdsPaise' => $line->maybe['tds_paise'] ?? 0],
             'matched' => $this->view->matched($line),
+            'questions' => $questions->about($line),
             'left' => BankLine::query()->open()->count(),
             'bills' => ! $isOpen || $line->isIn() ? [] : $this->bills($line),
             'invoices' => ! $isOpen || ! $line->isIn() ? [] : $this->invoices(),

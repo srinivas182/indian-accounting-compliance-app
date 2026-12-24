@@ -6,6 +6,7 @@ namespace App\Modules\Bank\Models;
 
 use App\Modules\Bank\Enums\Means;
 use App\Modules\Expenses\Models\Category;
+use App\Modules\Months\StaysClosed;
 use App\Support\Company\BelongsToCompany;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -39,7 +40,7 @@ use Illuminate\Support\Carbon;
  */
 final class BankLine extends Model
 {
-    use BelongsToCompany, HasUuids;
+    use BelongsToCompany, HasUuids, StaysClosed;
 
     protected $guarded = ['id', 'company_id'];
 
@@ -87,5 +88,16 @@ final class BankLine extends Model
     public function refused(string $subjectId): bool
     {
         return in_array($subjectId, $this->said_no ?? [], true);
+    }
+
+    protected static function dayColumn(): string
+    {
+        return 'dated';
+    }
+
+    /** @return list<string> */
+    protected static function bookColumns(): array
+    {
+        return ['amount_paise', 'means', 'category_id', 'state'];
     }
 }

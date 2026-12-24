@@ -4,6 +4,7 @@ import { Page, useCompany } from '../../app/page';
 import { AmountField, Button, Card, Check, Choice, Field, LinkAsButton, LinkButton, Message, Select, Tag } from '../../kit';
 import { rupees } from '../../lib/money';
 import { WhyNoBill } from '../expenses/why-no-bill';
+import { QuestionsHere, type EntryQuestions } from '../questions/here';
 import { lineWords, type BankLineView } from './types';
 
 interface Thing {
@@ -28,6 +29,7 @@ interface Props {
     bills: { id: string; title: string; note: string; paise: number }[];
     invoices: { id: string; title: string; left: number; leftWords: string; currency: string }[];
     refunds: { id: string; title: string; note: string; paise: number }[];
+    questions: EntryQuestions;
     staff: { value: string; label: string }[];
     categories: Category[];
     means: { value: string; label: string }[];
@@ -77,6 +79,7 @@ export default function BankLine(props: Props) {
                     </div>
                 </section>
             )}
+            <QuestionsHere {...props.questions} />
             {!isMatched && !maybe && mayMatch && <Answers key={line.id} {...props} url={url} />}
         </Page>
     );

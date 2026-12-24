@@ -10,6 +10,7 @@ use App\Modules\Documents\Models\Document;
 use App\Modules\Expenses\Enums\ExpenseStatus;
 use App\Modules\Expenses\Enums\PaidFrom;
 use App\Modules\Identity\Models\User;
+use App\Modules\Months\StaysClosed;
 use App\Modules\Vouchers\Models\Voucher;
 use App\Support\Company\BelongsToCompany;
 use Illuminate\Database\Eloquent\Builder;
@@ -56,7 +57,7 @@ use Illuminate\Support\Carbon;
  */
 final class Expense extends Model
 {
-    use BelongsToCompany, HasUuids;
+    use BelongsToCompany, HasUuids, StaysClosed;
 
     protected $guarded = ['id', 'company_id'];
 
@@ -127,5 +128,21 @@ final class Expense extends Model
     public function scopeCounted(Builder $query): void
     {
         $query->where('status', ExpenseStatus::Approved)->whereNull('cancelled_at');
+    }
+
+    protected static function dayColumn(): string
+    {
+        return 'spent_on';
+    }
+
+    /** @return list<string> */
+    protected static function bookColumns(): array
+    {
+        return ['status', 'amount_paise', 'gst_paise', 'payee_id', 'category_id', 'cancelled_at', 'bill_id', 'bill_number', 'no_bill_reason'];
+    }
+
+    protected function isInBooks(): bool
+    {
+        return $this->status === ExpenseStatus::Approved;
     }
 }

@@ -23,8 +23,10 @@ use App\Modules\Invoices\Http\CustomerController;
 use App\Modules\Invoices\Http\InvoiceController;
 use App\Modules\Invoices\Http\PublicInvoiceController;
 use App\Modules\Invoices\Http\ReceiptController;
+use App\Modules\Months\Http\MonthController;
 use App\Modules\People\Http\InviteController;
 use App\Modules\People\Http\PeopleController;
+use App\Modules\Questions\Http\QuestionController;
 use App\Modules\Salaries\Http\SalaryController;
 use App\Modules\Settings\Http\SettingsController;
 use App\Modules\StaffMoney\Http\StaffMoneyController;
@@ -188,6 +190,20 @@ Route::middleware(['auth', 'company'])->prefix('c/{company}')->group(function ()
                 Route::post('/undo', 'undo')->name('bank.undo');
             });
         });
+    });
+
+    Route::controller(QuestionController::class)->prefix('questions')->group(function (): void {
+        Route::get('/', 'index')->name('questions');
+        Route::post('/', 'store')->middleware('may:ask_questions');
+        Route::post('/{id}/answer', 'answer')->whereUuid('id');
+        Route::post('/{id}/close', 'close')->whereUuid('id');
+    });
+
+    Route::controller(MonthController::class)->prefix('close')->group(function (): void {
+        Route::get('/', 'show')->middleware('may:pay_people,close_month')->name('close');
+        Route::post('/', 'close')->middleware('may:close_month');
+        Route::post('/open', 'open')->middleware('may:close_month');
+        Route::post('/ready', 'ready')->middleware('may:pay_people');
     });
 
     Route::middleware('may:see_profit')->controller(ProfitController::class)->prefix('profit')->group(function (): void {

@@ -13,6 +13,7 @@ use App\Modules\Expenses\Enums\PaidFrom;
 use App\Modules\Expenses\Models\Expense;
 use App\Modules\Invoices\Models\Invoice;
 use App\Modules\Invoices\Models\Receipt;
+use App\Modules\Months\MonthIsClosed;
 use App\Modules\StaffMoney\Models\Advance;
 use App\Modules\StaffMoney\Models\Payback;
 use App\Support\Money\Money;
@@ -44,9 +45,14 @@ final readonly class Matcher
         $clear = array_values(array_filter($found, fn (Candidate $c): bool => $c->isClear));
 
         if (count($clear) === 1) {
-            $this->link->handle($line, $clear[0]->type, [$clear[0]->id]);
+            try {
+                $this->link->handle($line, $clear[0]->type, [$clear[0]->id]);
 
-            return true;
+                return true;
+            } catch (MonthIsClosed) {
+                // Only suggested. The month must be opened first.
+                $line->refresh();
+            }
         }
 
         // Two clear ones are not clear any more.
