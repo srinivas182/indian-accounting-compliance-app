@@ -13,6 +13,7 @@ final class Settings
     public const DEFAULTS = [
         'approval_limit_paise' => 100_000,
         'backup_approver' => true,
+        'voucher_always' => false,
     ];
 
     /** The value now, or the value on an earlier day. */

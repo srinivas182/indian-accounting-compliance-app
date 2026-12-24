@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Page, useCompany } from '../../app/page';
 import { AmountField, Button, Card, Choice, Field, LinkButton, Loading, Message, Select } from '../../kit';
 import { BillPicture } from './bill-picture';
+import { WhyNoBill } from './why-no-bill';
 import type { ExpenseForm as Values } from './types';
 
 export interface FormProps {
@@ -115,6 +116,7 @@ export function ExpenseFields({ expense, categories, paidFrom, payees }: FormPro
     });
     const duplicate = (form.errors as Record<string, string | undefined>).duplicate;
     const { data, setData, errors } = form;
+    const [noBill, setNoBill] = useState(expense.noBillReason !== '');
     const groups = [...new Set(categories.map((category) => category.group))];
 
     function save(event: FormEvent) {
@@ -123,7 +125,7 @@ export function ExpenseFields({ expense, categories, paidFrom, payees }: FormPro
     }
 
     function send(isDifferent = false) {
-        form.transform((values) => ({ ...values, is_different: isDifferent }));
+        form.transform((values) => ({ ...values, is_different: isDifferent, no_bill_reason: noBill ? values.no_bill_reason || 'The shop gave no bill' : '' }));
         if (expense.id) form.put(company.url(`/expenses/${expense.id}`));
         else form.post(company.url('/expenses'));
     }
@@ -144,13 +146,27 @@ export function ExpenseFields({ expense, categories, paidFrom, payees }: FormPro
             <Choice label="How was it paid?" options={paidFrom} value={data.paid_from} onChange={(value) => setData('paid_from', value)} error={errors.paid_from} />
             {data.paid_from !== null && data.paid_from !== 'not_paid' && data.paid_from !== 'advance' && <Choice label="By" options={ways} value={data.paid_how} onChange={(value) => setData('paid_how', value)} />}
             <Field label="Note" help="Why it was needed, or who you met" value={data.purpose} onChange={(event) => setData('purpose', event.target.value)} error={errors.purpose} />
+            {!expense.bill && (
+                <Choice
+                    label="Do you have the bill?"
+                    options={[
+                        { value: 'later', label: 'I will add it', help: 'We remind you' },
+                        { value: 'none', label: 'There is no bill', help: 'We make a voucher' },
+                    ]}
+                    value={noBill ? 'none' : 'later'}
+                    onChange={(value) => {
+                        setNoBill(value === 'none');
+                        if (value === 'later') setData('no_bill_reason', '');
+                    }}
+                />
+            )}
+            {!expense.bill && noBill && <WhyNoBill value={data.no_bill_reason} onChange={(value) => setData('no_bill_reason', value)} error={errors.no_bill_reason} />}
             <details className="rounded-xl border border-line px-4">
                 <summary className="flex min-h-12 cursor-pointer items-center font-semibold">More details</summary>
                 <div className="grid gap-5 pt-1 pb-4 sm:grid-cols-2">
                     <Field label="Bill number" value={data.bill_number} onChange={(event) => setData('bill_number', event.target.value)} error={errors.bill_number} />
                     <AmountField label="GST in the amount" paise={data.gst_paise} onPaise={(paise) => setData('gst_paise', paise)} error={errors.gst_paise} />
                     <Field label="Payment reference" help="UPI or bank number" value={data.reference} onChange={(event) => setData('reference', event.target.value)} error={errors.reference} />
-                    {!expense.bill && <Field label="Why there is no bill" value={data.no_bill_reason} onChange={(event) => setData('no_bill_reason', event.target.value)} error={errors.no_bill_reason} />}
                 </div>
             </details>
             {duplicate && (

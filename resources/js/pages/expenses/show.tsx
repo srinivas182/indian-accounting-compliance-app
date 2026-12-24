@@ -1,64 +1,153 @@
-import { router } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
+import { useState } from 'react';
 import { Page, useCompany } from '../../app/page';
 import { Button, Card, Facts, LinkAsButton, Message, Tag } from '../../kit';
 import { rupees } from '../../lib/money';
+import { CashWarning } from '../approvals/index';
+import { Decide } from '../approvals/decide';
 import { AddBills } from './add-bills';
 import { BillPicture } from './bill-picture';
-import { lineStatus, type ExpenseFull } from './types';
+import { Comments } from './comments';
+import { lineStatus, type Comment, type ExpenseFull } from './types';
+import { WhyNoBill } from './why-no-bill';
 
-export default function ShowExpense({ expense, canEdit }: { expense: ExpenseFull; canEdit: boolean }) {
+interface Props {
+    expense: ExpenseFull;
+    canEdit: boolean;
+    canDecide: boolean;
+    comments: Comment[];
+}
+
+export default function ShowExpense({ expense, canEdit, canDecide, comments }: Props) {
     const company = useCompany();
     const status = lineStatus(expense);
+    const url = company.url(`/expenses/${expense.id}`);
+    const amount = rupees(expense.amountPaise ?? 0);
 
     return (
-        <Page
-            title={expense.payee}
-            note={expense.category}
-            action={canEdit && !expense.cancelled && <LinkAsButton href={company.url(`/expenses/${expense.id}/edit`)}>Change</LinkAsButton>}
-        >
+        <Page title={expense.payee} note={expense.category} action={canEdit && !expense.cancelled && <LinkAsButton href={`${url}/edit`}>Change</LinkAsButton>}>
             {expense.cancelled && (
-                <Message
-                    look="warn"
-                    title="This expense is cancelled"
-                    action={canEdit && <Button onClick={() => router.post(company.url(`/expenses/${expense.id}/restore`))}>Bring it back</Button>}
-                >
+                <Message look="warn" title="This expense is cancelled" action={canEdit && <Button onClick={() => router.post(`${url}/restore`)}>Bring it back</Button>}>
                     It is not counted anywhere.
                 </Message>
             )}
-            <div className="grid items-start gap-5 lg:grid-cols-2">
-                <Card>
-                    <div className="mb-2 flex flex-wrap items-center gap-3">
-                        <p className="text-3xl font-bold tabular-nums">{rupees(expense.amountPaise ?? 0)}</p>
-                        <Tag look={status.look}>{status.words}</Tag>
-                    </div>
-                    <Facts
-                        list={[
-                            ['Date', expense.spentOn],
-                            ['Paid with', [expense.paidFrom, expense.paidHow].filter(Boolean).join(', ')],
-                            ['Note', expense.purpose],
-                            ['Bill number', expense.billNumber],
-                            ['GST in the amount', expense.gstPaise === null ? null : rupees(expense.gstPaise)],
-                            ['Payment reference', expense.reference],
-                            ['No bill because', expense.noBillReason],
-                            ['Added by', `${expense.addedBy}, ${expense.addedOn}`],
-                        ]}
-                    />
+            {expense.status === 'rejected' && (
+                <Message look="bad" title="Not approved">
+                    {expense.decisionNote}. You can change it and send it again.
+                </Message>
+            )}
+            {canDecide && (
+                <Card title={`${expense.addedBy} asks for ${amount}`}>
+                    <Decide url={`${url}/decide`} amount={amount} />
                 </Card>
-                {expense.bill ? (
-                    <BillPicture url={company.url(`/expenses/${expense.id}/bill`)} bill={expense.bill} />
-                ) : (
-                    canEdit && (
-                        <Message look="warn" title="The bill is missing" action={<AddBills to={`/expenses/${expense.id}/bill`} label="Add the bill" />}>
-                            A photo or PDF is enough. Your CA needs it as proof.
-                        </Message>
-                    )
-                )}
+            )}
+            {expense.cashWarning && !expense.cancelled && <CashWarning />}
+            <div className="grid items-start gap-5 lg:grid-cols-2">
+                <div className="space-y-5">
+                    <Card>
+                        <div className="mb-2 flex flex-wrap items-center gap-3">
+                            <p className="text-3xl font-bold tabular-nums">{amount}</p>
+                            <Tag look={status.look}>{status.words}</Tag>
+                        </div>
+                        <Facts
+                            list={[
+                                ['Date', expense.spentOn],
+                                ['Paid with', [expense.paidFrom, expense.paidHow].filter(Boolean).join(', ')],
+                                ['Note', expense.purpose],
+                                ['Bill number', expense.billNumber],
+                                ['GST in the amount', expense.gstPaise === null ? null : rupees(expense.gstPaise)],
+                                ['Payment reference', expense.reference],
+                                ['No bill because', expense.hasBill ? null : expense.noBillReason],
+                                ['Approved', expense.status === 'approved' ? expense.decidedOn : null],
+                                ['Added by', `${expense.addedBy}, ${expense.addedOn}`],
+                            ]}
+                        />
+                    </Card>
+                    <Card title="Questions and notes">
+                        <Comments comments={comments} url={company.preview ? undefined : `${url}/comments`} />
+                    </Card>
+                </div>
+                <div className="space-y-5">
+                    {expense.bill && <BillPicture url={`${url}/bill`} bill={expense.bill} />}
+                    {expense.voucher && (
+                        <Card title="Voucher">
+                            <p className="mb-3">
+                                Voucher {expense.voucher.number} is the proof for this payment.
+                                {!expense.bill && ' If a bill comes later, add it and the bill takes its place.'}
+                            </p>
+                            <div className="flex flex-wrap items-start gap-2">
+                                <a
+                                    href={company.url(`/vouchers/${expense.voucher.id}`)}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex min-h-11 items-center rounded-[10px] border border-edge px-4 font-semibold hover:bg-soft"
+                                >
+                                    Open voucher<span className="sr-only"> in a new tab</span>
+                                </a>
+                                {canEdit && !expense.bill && <AddBills to={`/expenses/${expense.id}/bill`} label="Add the bill" look="plain" />}
+                            </div>
+                        </Card>
+                    )}
+                    {!expense.bill && !expense.voucher && canEdit && !expense.cancelled && <MissingBill id={expense.id} said={expense.noBillReason} />}
+                </div>
             </div>
             {canEdit && !expense.cancelled && (
-                <Button look="danger" onClick={() => router.post(company.url(`/expenses/${expense.id}/cancel`))}>
+                <Button look="danger" onClick={() => router.post(`${url}/cancel`)}>
                     Cancel this expense
                 </Button>
             )}
         </Page>
+    );
+}
+
+function MissingBill({ id, said }: { id: string; said: string | null }) {
+    const company = useCompany();
+    const [none, setNone] = useState(false);
+    const form = useForm({ no_bill_reason: '' });
+
+    if (said) {
+        return (
+            <Message title="The voucher is made after approval" action={<AddBills to={`/expenses/${id}/bill`} label="Add a bill instead" look="plain" />}>
+                You said: {said}.
+            </Message>
+        );
+    }
+
+    if (none) {
+        return (
+            <Card title="There is no bill">
+                <form
+                    noValidate
+                    className="space-y-4"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        form.post(company.url(`/expenses/${id}/no-bill`), { preserveScroll: true });
+                    }}
+                >
+                    <WhyNoBill value={form.data.no_bill_reason} onChange={(value) => form.setData('no_bill_reason', value)} error={form.errors.no_bill_reason} />
+                    <div className="flex flex-wrap gap-2">
+                        <Button type="submit" look="main" busy={form.processing}>
+                            Make a voucher
+                        </Button>
+                        <Button onClick={() => setNone(false)}>Back</Button>
+                    </div>
+                </form>
+            </Card>
+        );
+    }
+
+    return (
+        <Message
+            look="warn"
+            title="The bill is missing"
+            action={
+                <div className="flex flex-wrap items-start gap-2">
+                    <AddBills to={`/expenses/${id}/bill`} label="Add the bill" />
+                    <Button onClick={() => setNone(true)}>There is no bill</Button>
+                </div>
+            }
+        >
+            A photo or PDF is enough. Your CA needs it as proof.
+        </Message>
     );
 }

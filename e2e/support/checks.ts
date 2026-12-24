@@ -59,3 +59,6 @@ export async function startCompany(page: Page, info: TestInfo, name = 'Sample IT
     await page.getByRole('button', { name: 'Skip for now' }).click();
     await page.waitForURL(/\/c\/[0-9a-f-]+$/);
 }
+
+/** People in the ready-made sample company. See DatabaseSeeder. */
+export const people = { sunil: '9800000010', priya: '9800000011', arjun: '9800000012', lakshmi: '9800000013' };

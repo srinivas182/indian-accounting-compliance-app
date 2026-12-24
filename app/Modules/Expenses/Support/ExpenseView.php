@@ -6,12 +6,16 @@ namespace App\Modules\Expenses\Support;
 
 use App\Modules\Companies\Models\Company;
 use App\Modules\Expenses\Enums\ExpenseStatus;
+use App\Modules\Expenses\Enums\PaidFrom;
 use App\Modules\Expenses\Models\Expense;
 use App\Support\Company\CompanyContext;
 
 /** The shapes the screens get. Amounts stay in paise. */
 final readonly class ExpenseView
 {
+    /** ₹10,000. Checked 22 December 2026; the CA confirms it before launch. */
+    private const CASH_A_DAY_PAISE = 1_000_000;
+
     public function __construct(private CompanyContext $context) {}
 
     /** @return array<string, mixed> one line in a list */
@@ -26,6 +30,7 @@ final readonly class ExpenseView
             'status' => $expense->status->value,
             'addedBy' => $expense->adder->name,
             'hasBill' => $expense->bill_id !== null,
+            'hasVoucher' => $expense->voucher !== null,
         ];
     }
 
@@ -44,9 +49,22 @@ final readonly class ExpenseView
             'billNumber' => $expense->bill_number,
             'noBillReason' => $expense->no_bill_reason,
             'bill' => $expense->bill?->only('name', 'mime'),
+            'voucher' => $expense->voucher?->only('id', 'number'),
+            'decidedOn' => $expense->decided_at?->timezone('Asia/Kolkata')->format('j M Y, g:i a'),
+            'decisionNote' => $expense->decision_note,
+            'cashWarning' => $this->cashWarning($expense),
+            'isOwnMoney' => $expense->paid_from === PaidFrom::Own,
             'addedOn' => $expense->created_at->timezone('Asia/Kolkata')->format('j M Y, g:i a'),
             'cancelled' => $expense->cancelled_at !== null,
         ];
+    }
+
+    /** Cash above the limit to one person in one day may not be allowed as an expense for tax. */
+    private function cashWarning(Expense $expense): bool
+    {
+        return ($expense->paid_how === 'cash' || $expense->paid_from === PaidFrom::Advance) && $expense->payee_id !== null && $expense->spent_on !== null
+            && Expense::query()->where('payee_id', $expense->payee_id)->whereDate('spent_on', $expense->spent_on)->whereNull('cancelled_at')
+                ->where(fn ($q) => $q->where('paid_how', 'cash')->orWhere('paid_from', PaidFrom::Advance))->sum('amount_paise') > self::CASH_A_DAY_PAISE;
     }
 
     /** Only a company with a GST number can lose the credit. */

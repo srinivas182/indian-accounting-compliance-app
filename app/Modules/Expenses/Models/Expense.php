@@ -10,11 +10,13 @@ use App\Modules\Documents\Models\Document;
 use App\Modules\Expenses\Enums\ExpenseStatus;
 use App\Modules\Expenses\Enums\PaidFrom;
 use App\Modules\Identity\Models\User;
+use App\Modules\Vouchers\Models\Voucher;
 use App\Support\Company\BelongsToCompany;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -39,11 +41,17 @@ use Illuminate\Support\Carbon;
  * @property string|null $bill_id
  * @property string $came_from
  * @property Carbon|null $cancelled_at
+ * @property Carbon|null $asked_at
+ * @property Carbon|null $reminded_at
+ * @property string|null $decided_by
+ * @property Carbon|null $decided_at
+ * @property string|null $decision_note
  * @property Carbon $created_at
  * @property-read Payee|null $payee
  * @property-read Category|null $category
  * @property-read User $adder
  * @property-read Document|null $bill
+ * @property-read Voucher|null $voucher
  */
 final class Expense extends Model
 {
@@ -54,11 +62,12 @@ final class Expense extends Model
     protected $attributes = [
         'status' => 'draft', 'payee_id' => null, 'category_id' => null, 'spent_on' => null, 'amount_paise' => null, 'gst_paise' => null, 'purpose' => null,
         'paid_from' => null, 'paid_how' => null, 'reference' => null, 'bill_number' => null, 'no_bill_reason' => null, 'split_from' => null, 'bill_id' => null, 'came_from' => 'website', 'cancelled_at' => null,
+        'asked_at' => null, 'reminded_at' => null, 'decided_by' => null, 'decided_at' => null, 'decision_note' => null,
     ];
 
     protected function casts(): array
     {
-        return ['status' => ExpenseStatus::class, 'paid_from' => PaidFrom::class, 'spent_on' => 'date', 'amount_paise' => 'integer', 'gst_paise' => 'integer', 'cancelled_at' => 'datetime'];
+        return ['status' => ExpenseStatus::class, 'paid_from' => PaidFrom::class, 'spent_on' => 'date', 'amount_paise' => 'integer', 'gst_paise' => 'integer', 'cancelled_at' => 'datetime', 'asked_at' => 'datetime', 'reminded_at' => 'datetime', 'decided_at' => 'datetime'];
     }
 
     /** @return BelongsTo<Payee, $this> */
@@ -83,6 +92,12 @@ final class Expense extends Model
     public function adder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'added_by');
+    }
+
+    /** @return HasOne<Voucher, $this> the voucher that counts now */
+    public function voucher(): HasOne
+    {
+        return $this->hasOne(Voucher::class)->whereNull('ended_at');
     }
 
     /**
