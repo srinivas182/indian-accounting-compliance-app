@@ -9,7 +9,7 @@ test('the owner sees the profit, asks why, and acts on a risk', async ({ page },
     await page.goto(`${home}/expenses/new?line=5000 to Net World for internet by upi`);
     await page.getByText('Company card or UPI').click();
     await page.getByRole('button', { name: 'Save expense' }).click();
-    await expect(page.getByRole('heading', { name: 'Questions' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible();
     await page.goto(home);
     await expect(page.getByText('Estimated loss this year')).toBeVisible();
     await expect(page.getByText('Risks and actions')).toBeVisible();
