@@ -30,7 +30,8 @@ final readonly class Suggestions
     {
         $month = $month->startOfMonth();
         $gone = Dismissed::query()->pluck('what')->flip();
-        $all = [...$this->costsUp($month), ...$this->newEachMonth($month), ...$this->noBills($month), ...$this->paidPeople($month), ...$this->foreignBills($month), ...$this->lostGst($month), ...$this->largeOther($month), ...$this->slowCustomers()];
+        // The most useful first: the page shows three.
+        $all = [...$this->costsUp($month), ...$this->slowCustomers(), ...$this->paidPeople($month), ...$this->foreignBills($month), ...$this->newEachMonth($month), ...$this->noBills($month), ...$this->lostGst($month), ...$this->largeOther($month)];
 
         return array_values(array_filter($all, fn (array $s): bool => ! $gone->has($s['id'])));
     }
@@ -81,15 +82,18 @@ final readonly class Suggestions
     /** @return list<Suggestion> */
     private function noBills(CarbonImmutable $month): array
     {
-        $list = [];
+        $rows = array_filter($this->byPayee($month, fn (Builder $q) => $q->whereNull('bill_id')->whereNotIn('category_id', $this->category(['taxi', 'parking', 'salaries', 'bonus', 'bank_charges']))), fn (array $r): bool => $r['times'] >= 3);
 
-        foreach ($this->byPayee($month, fn (Builder $q) => $q->whereNull('bill_id')->whereNotIn('category_id', $this->category(['taxi', 'parking', 'salaries', 'bonus', 'bank_charges']))) as $payeeId => $row) {
-            if ($row['times'] >= 3) {
-                $list[] = $this->make("nobill:{$payeeId}", "{$row['name']} never gives a bill", "{$row['times']} payments in 3 months, with only vouchers. Ask for a bill. It is better proof.", $row['paise'], '/expenses?search='.rawurlencode($row['name']), 'See the payments');
-            }
+        if ($rows === []) {
+            return [];
         }
 
-        return $list;
+        // One idea for all of them. Eight ideas that say the same are not read.
+        $first = array_values($rows)[0]['name'];
+        $count = count($rows);
+        $names = implode(', ', array_slice(array_column($rows, 'name'), 0, 3)).($count > 3 ? ' and '.($count - 3).' more' : '');
+
+        return [$this->make("nobill:{$month->format('Y-m')}", $count === 1 ? "{$first} gives no bill" : "{$count} regular shops give no bill", ($count === 1 ? "{$rows[array_key_first($rows)]['times']} payments in 3 months without a bill." : "{$names}, in 3 months.").' Ask for bills. They are better proof than vouchers.', array_sum(array_column($rows, 'paise')), $count === 1 ? '/expenses?search='.rawurlencode($first) : "/expenses?month={$month->format('Y-m')}", 'See the payments')];
     }
 
     /** @return list<Suggestion> */

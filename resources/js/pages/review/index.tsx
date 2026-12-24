@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/react';
+import { useState } from 'react';
 import { Page, useCompany } from '../../app/page';
 import { Button, Card, LinkAsButton, Table, Tag, type Column, type TagLook } from '../../kit';
 import { rupees } from '../../lib/money';
@@ -55,6 +56,7 @@ const states: Record<Group['state'], { look: TagLook; words: string }> = {
 
 export default function Review({ month, name, before, after, iq, scoreBefore, spending, suggestions, hasCa }: Props) {
     const company = useCompany();
+    const [all, setAll] = useState(false);
     const at = (when: string) => company.url(`/profit/review?month=${when}`);
     const change = iq.score !== null && scoreBefore !== null ? iq.score - scoreBefore : 0;
     const showPeople = spending.some((group) => group.perPersonPaise !== null);
@@ -115,10 +117,10 @@ export default function Review({ month, name, before, after, iq, scoreBefore, sp
                     ))}
                 </ul>
             </Card>
-            <Card title="Ideas for you">
+            <Card title="Ideas for you" action={suggestions.length > 3 && <Button onClick={() => setAll(!all)}>{all ? 'Show fewer' : `See all ${suggestions.length}`}</Button>}>
                 {suggestions.length === 0 && <p>No ideas this month. Your costs look as usual.</p>}
                 <ul className="divide-y divide-line">
-                    {suggestions.map((idea) => (
+                    {(all ? suggestions : suggestions.slice(0, 3)).map((idea) => (
                         <li key={idea.id} className="py-4">
                             <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                                 <p className="text-lg font-semibold">{idea.title}</p>

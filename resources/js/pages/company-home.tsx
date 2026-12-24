@@ -112,7 +112,7 @@ export default function CompanyHome({ setup, risks, profit, iq, toGet, toPay, mi
             {iq && iq.score !== null && (
                 <Link href={company.url('/profit/review')} className="flex flex-wrap items-center gap-4 rounded-xl border border-line p-4 hover:bg-soft">
                     <ScoreRing score={iq.score} size={72} />
-                    <span className="min-w-40 grow">
+                    <span className="min-w-0 grow basis-40">
                         <span className="block text-lg font-bold">Financial IQ: {iq.words}</span>
                         <span className="block text-muted">Cash, customers, spending, papers and taxes last month</span>
                     </span>

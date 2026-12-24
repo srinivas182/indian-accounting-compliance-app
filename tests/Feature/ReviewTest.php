@@ -85,7 +85,7 @@ it('gives ideas from the entries, and forgets them when asked', function (): voi
     ($this->sell)('Slow Ltd', 1_000, '2026-10-01');
     ($this->sell)('Slow Ltd', 2_000, '2026-11-01');
     $ids = fn (): array => collect(($this->review)()['suggestions'])->map(fn ($s) => explode(':', $s['id'])[0])->all();
-    expect($ids())->toBe(['new', 'new', 'nobill', 'nobill', 'tds', 'foreign', 'other', 'slow']);
+    expect($ids())->toBe(['slow', 'tds', 'foreign', 'new', 'new', 'nobill', 'other']);
 
     // A person who may not ask, and one without a CA.
     $this->post("{$this->url}/profit/review/ask-ca", ['what' => 'tds', 'month' => '2026-11'])->assertSessionHasErrors('what');
