@@ -99,7 +99,9 @@ final class StartingCategories
             'deposit' => ['Deposit', 'deposit security-deposit fd', 'transfer'],
             'owner_money' => ['Owner\'s money', 'drawings capital', 'transfer'],
             'refund' => ['Refund', 'refund', 'transfer'],
-            'other' => ['Other', 'misc other', 'expense'],
+        ],
+        'Other' => [
+            'other' => ['Other', 'misc miscellaneous'],
         ],
     ];
 

@@ -18,9 +18,9 @@ final readonly class ExplainLine
     public function __construct(private LineSorter $sorter, private History $history) {}
 
     /** @return int how many other open lines got the same answer */
-    public function handle(BankLine $line, Means $means, ?string $categoryId, string $by): int
+    public function handle(BankLine $line, Means $means, ?string $categoryId, string $by, bool $noBill = false): int
     {
-        return DB::transaction(function () use ($line, $means, $categoryId, $by): int {
+        return DB::transaction(function () use ($line, $means, $categoryId, $by, $noBill): int {
             $line = BankLine::query()->lockForUpdate()->findOrFail($line->id);
 
             if ($line->matches()->exists()) {
@@ -28,6 +28,7 @@ final readonly class ExplainLine
             }
 
             $this->apply($line, $means, $categoryId);
+            $noBill ? $line->update(['state' => 'done']) : null; // The person says that this one needs no bill.
             $this->history->record('bank.explained', $line, after: ['name' => $line->party ?? mb_substr($line->words, 0, 60), 'amount_paise' => $line->size(), 'means' => $means->label()], byUserId: $by);
 
             // A sale or a refund from someone does not mean that the next one is the same.

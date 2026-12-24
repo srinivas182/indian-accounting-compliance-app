@@ -112,6 +112,12 @@ final class StatementReader
         return is_scalar($value) || $value instanceof \Stringable ? trim((string) preg_replace('/\s+/u', ' ', (string) $value)) : '';
     }
 
+    /** "Withdrawal Amount (INR )" and "Withdrawal Amount(INR)" are the same heading. */
+    private static function plain(string $heading): string
+    {
+        return (string) preg_replace('/[^a-z0-9]+/', '', mb_strtolower($heading));
+    }
+
     /**
      * @param  list<list<string>>  $table
      * @return array{0: int, 1: array<string, int|null>|null}
@@ -120,11 +126,11 @@ final class StatementReader
     {
         foreach (array_slice($table, 0, 60, true) as $place => $row) {
             $columns = array_fill_keys(array_keys(self::HEADINGS), null);
-            $cells = array_map(fn (string $c): string => trim(mb_strtolower($c), " *:\t"), $row);
+            $cells = array_map(self::plain(...), $row);
 
             foreach (self::HEADINGS as $name => $words) {
                 foreach ($words as $word) {
-                    $at = array_search($word, $cells, true);
+                    $at = array_search(self::plain($word), $cells, true);
 
                     if (is_int($at) && ! in_array($at, $columns, true)) {
                         $columns[$name] = $at;

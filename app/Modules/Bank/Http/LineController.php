@@ -47,13 +47,13 @@ final readonly class LineController
 
         return Inertia::render('bank/line', [
             'line' => [...$this->view->line($line), 'isIn' => $line->isIn(), 'reference' => $line->reference, 'party' => $line->party === null ? '' : Str::title($line->party), 'categoryId' => $line->category_id, 'means' => $line->means?->value],
-            'maybe' => $maybe === null || $line->maybe === null ? null : [...$maybe, 'why' => $line->maybe['why'], 'tdsPaise' => $line->maybe['tds_paise'] ?? 0],
+            'maybe' => $maybe === null ? null : [...$maybe, 'why' => $line->maybe['why'] ?? '', 'tdsPaise' => $line->maybe['tds_paise'] ?? 0],
             'matched' => $this->view->matched($line),
             'left' => BankLine::query()->open()->count(),
             'bills' => ! $isOpen || $line->isIn() ? [] : $this->bills($line),
             'invoices' => ! $isOpen || ! $line->isIn() ? [] : $this->invoices(),
             'refunds' => ! $isOpen || ! $line->isIn() ? [] : $this->paidBefore($line),
-            'categories' => $guesser->choices($this->member->may(Ability::SeeSalaries))->map(fn (Category $c): array => $c->only('id', 'group', 'name', 'kind'))->all(),
+            'categories' => $guesser->choices($this->member->may(Ability::SeeSalaries))->map(fn (Category $c): array => $c->only('id', 'group', 'name', 'kind', 'code'))->all(),
             'means' => array_map(fn (Means $m): array => ['value' => $m->value, 'label' => $m->label()], $line->isIn() ? Means::forMoneyIn() : [Means::Transfer, Means::Loan, Means::Owner]),
         ]);
     }
@@ -61,8 +61,8 @@ final readonly class LineController
     public function yes(Request $request, string $company, string $id): RedirectResponse
     {
         $line = $this->line($id);
-        abort_if($line->maybe === null, 404);
-        $this->explainErrors(fn () => $this->link->handle($line, $line->maybe['type'], [$line->maybe['id']], $this->context->userId(), $line->maybe['tds_paise'] ?? 0));
+        $maybe = $line->maybe ?? abort(404);
+        $this->explainErrors(fn () => $this->link->handle($line, $maybe['type'], [$maybe['id']], $this->context->userId(), $maybe['tds_paise'] ?? 0));
 
         return $this->next($company, $line, 'Matched.');
     }
@@ -97,10 +97,11 @@ final readonly class LineController
         $data = $request->validate([
             'means' => ['required', Rule::enum(Means::class)],
             'category_id' => ['nullable', 'required_if:means,cost', 'uuid', Rule::exists(Category::class, 'id')->where(fn ($q) => $member->may(Ability::SeeSalaries) ? $q : $q->where('is_private', false))],
+            'no_bill' => ['boolean'],
         ], ['means.*' => 'Choose what it is.', 'category_id.*' => 'Choose what it was for.']);
         $others = 0;
         $this->explainErrors(function () use ($explain, $line, $data, &$others): void {
-            $others = $explain->handle($line, Means::from($data['means']), $data['category_id'] ?? null, (string) $this->context->userId());
+            $others = $explain->handle($line, Means::from($data['means']), $data['category_id'] ?? null, (string) $this->context->userId(), (bool) ($data['no_bill'] ?? false));
         });
         $line->refresh();
         $words = $others > 0 ? "Saved. Also used for {$others} more like this." : 'Saved. We remember it for next time.';
