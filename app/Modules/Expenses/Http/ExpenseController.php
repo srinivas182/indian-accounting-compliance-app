@@ -10,6 +10,7 @@ use App\Modules\Companies\Enums\Ability;
 use App\Modules\Companies\Support\CurrentMember;
 use App\Modules\Expenses\Actions\CancelExpense;
 use App\Modules\Expenses\Actions\SaveExpense;
+use App\Modules\Expenses\Actions\SplitExpense;
 use App\Modules\Expenses\Enums\ExpenseStatus;
 use App\Modules\Expenses\Enums\PaidFrom;
 use App\Modules\Expenses\Events\ExpenseSettled;
@@ -22,6 +23,7 @@ use App\Modules\Expenses\Support\ExpenseView;
 use App\Modules\Expenses\Support\TypedExpense;
 use App\Modules\History\History;
 use App\Modules\Months\MonthCheck;
+use App\Modules\Months\MonthIsClosed;
 use App\Modules\Questions\QuestionView;
 use App\Modules\StaffMoney\Models\PaybackItem;
 use App\Support\Company\CompanyContext;
@@ -105,7 +107,7 @@ final readonly class ExpenseController
         return to_route('expenses.show', [$this->context->requireCompanyId(), $expense->id])->with('done', $expense->status === ExpenseStatus::Waiting ? 'Saved. The owner is asked to approve it.' : 'Expense saved.')->with('undo', route('expenses.cancel', [$this->context->requireCompanyId(), $expense->id]));
     }
 
-    public function show(string $company, string $id, QuestionView $questions): Response
+    public function show(string $company, string $id, QuestionView $questions, CategoryGuesser $guesser): Response
     {
         $expense = Expense::query()->visible()->with('payee', 'category', 'adder', 'bill', 'voucher')->findOrFail($id);
 
@@ -113,6 +115,8 @@ final readonly class ExpenseController
             'expense' => $this->view->full($expense),
             'canEdit' => $this->mayEdit($expense),
             'canDecide' => $this->approvers->may($this->member->get(), $expense),
+            'categories' => $this->mayEdit($expense) ? $guesser->choices($this->member->may(Ability::SeeSalaries))->map(fn (Category $c): array => $c->only('id', 'group', 'name'))->all() : [],
+            'parts' => $this->parts($expense),
             'comments' => Comment::about($expense),
             'questions' => $questions->about($expense),
         ]);
@@ -151,6 +155,26 @@ final readonly class ExpenseController
         }
 
         return to_route('expenses', $company)->with('done', 'Expense cancelled.')->with('undo', route('expenses.restore', [$company, $expense->id]));
+    }
+
+    /** One bill for several things, such as pantry and stationery. */
+    public function split(Request $request, string $company, string $id, SplitExpense $split): RedirectResponse
+    {
+        $seesAll = $this->member->may(Ability::SeeSalaries);
+        $data = $request->validate([
+            'parts' => ['required', 'array', 'min:2', 'max:10'], 'parts.*.amount_paise' => ['required', 'integer', 'min:1'],
+            'parts.*.category_id' => ['required', 'uuid', Rule::exists(Category::class, 'id')->where(fn ($q) => $seesAll ? $q : $q->where('is_private', false))],
+        ], ['parts.*.amount_paise.*' => 'Enter each amount.', 'parts.*.category_id.*' => 'Choose what each part was for.', 'parts.*' => 'Add at least two parts.']);
+
+        try {
+            $split->handle($this->editable($id), array_values($data['parts']));
+        } catch (MonthIsClosed $e) {
+            throw $e;
+        } catch (DomainException $e) {
+            throw ValidationException::withMessages(['parts' => $e->getMessage()]);
+        }
+
+        return back()->with('done', 'Split into '.count($data['parts']).' parts.');
     }
 
     public function restore(string $company, string $id, History $history): RedirectResponse
@@ -215,6 +239,15 @@ final readonly class ExpenseController
         if ($changes && PaybackItem::isPaidBack($expense->id)) {
             throw ValidationException::withMessages(['amount_paise' => 'This was paid back already. Cancel the pay-back first.']);
         }
+    }
+
+    /** @return list<array{id: string, category: string|null, amountPaise: int|null}> the other parts of the same bill */
+    private function parts(Expense $expense): array
+    {
+        $root = $expense->split_from ?? $expense->id;
+
+        return array_values(Expense::query()->visible()->with('category')->whereNull('cancelled_at')->whereKeyNot($expense->id)->where(fn ($q) => $q->where('split_from', $root)->orWhere('id', $root))->get()
+            ->map(fn (Expense $e): array => ['id' => $e->id, 'category' => $e->category?->name, 'amountPaise' => $e->amount_paise])->all());
     }
 
     private function mayEdit(Expense $expense): bool

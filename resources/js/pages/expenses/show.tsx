@@ -1,7 +1,7 @@
 import { router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { Page, useCompany } from '../../app/page';
-import { Button, Card, Facts, LinkAsButton, Message, Tag } from '../../kit';
+import { Button, Card, Facts, LinkAsButton, LinkRow, Message, Tag } from '../../kit';
 import { rupees } from '../../lib/money';
 import { CashWarning } from '../approvals/index';
 import { Decide } from '../approvals/decide';
@@ -9,6 +9,7 @@ import { AddBills } from './add-bills';
 import { BillPicture } from './bill-picture';
 import { QuestionsHere, type EntryQuestions } from '../questions/here';
 import { Comments } from './comments';
+import { SplitBill } from './split-bill';
 import { lineStatus, type Comment, type ExpenseFull } from './types';
 import { WhyNoBill } from './why-no-bill';
 
@@ -18,9 +19,11 @@ interface Props {
     canDecide: boolean;
     comments: Comment[];
     questions: EntryQuestions;
+    categories: { id: string; group: string; name: string }[];
+    parts: { id: string; category: string | null; amountPaise: number }[];
 }
 
-export default function ShowExpense({ expense, canEdit, canDecide, comments, questions }: Props) {
+export default function ShowExpense({ expense, canEdit, canDecide, comments, questions, categories, parts }: Props) {
     const company = useCompany();
     const status = lineStatus(expense);
     const url = company.url(`/expenses/${expense.id}`);
@@ -71,6 +74,16 @@ export default function ShowExpense({ expense, canEdit, canDecide, comments, que
                             ]}
                         />
                     </Card>
+                    {parts.length > 0 && (
+                        <Card title="Other parts of this bill">
+                            <ul>
+                                {parts.map((part) => (
+                                    <LinkRow key={part.id} href={company.url(`/expenses/${part.id}`)} title={part.category ?? 'Not chosen'} end={<span className="font-semibold tabular-nums">{rupees(part.amountPaise)}</span>} />
+                                ))}
+                            </ul>
+                        </Card>
+                    )}
+                    {canEdit && !company.preview && !expense.cancelled && <SplitBill url={`${url}/split`} totalPaise={expense.amountPaise ?? 0} categories={categories} />}
                     <QuestionsHere {...questions} />
                     <Card title="Notes">
                         <Comments comments={comments} url={company.preview ? undefined : `${url}/comments`} />

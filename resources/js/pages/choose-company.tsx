@@ -32,6 +32,9 @@ export default function ChooseCompany({ companies }: { companies: Company[] }) {
                     </li>
                 ))}
             </ul>
+            <Link href="/start" className="mt-4 inline-flex min-h-11 items-center font-semibold text-brand-dark underline underline-offset-4">
+                Add another company
+            </Link>
         </FrontDoor>
     );
 }

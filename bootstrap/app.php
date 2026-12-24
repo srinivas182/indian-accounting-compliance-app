@@ -5,9 +5,11 @@ declare(strict_types=1);
 use App\Http\Middleware\CheckDevice;
 use App\Http\Middleware\EnterCompany;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\OnlyOurTeam;
 use App\Http\Middleware\RequireAbility;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\StartCompanyContext;
+use App\Http\Middleware\StopWhenPlanEnded;
 use App\Modules\Months\MonthIsClosed;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
@@ -37,7 +39,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo('/');
         $middleware->redirectUsersTo('/home');
         $middleware->preventRequestForgery(except: ['hooks/*']);
-        $middleware->alias(['company' => EnterCompany::class, 'may' => RequireAbility::class]);
+        $middleware->alias(['company' => EnterCompany::class, 'may' => RequireAbility::class, 'hq' => OnlyOurTeam::class, 'plan' => StopWhenPlanEnded::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

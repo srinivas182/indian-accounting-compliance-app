@@ -17,6 +17,7 @@ use App\Modules\Expenses\Http\BillController;
 use App\Modules\Expenses\Http\CategoryController;
 use App\Modules\Expenses\Http\ExpenseController;
 use App\Modules\History\Http\HistoryController;
+use App\Modules\Hq\Http\HqController;
 use App\Modules\Identity\Http\SignInController;
 use App\Modules\Identity\Http\YouController;
 use App\Modules\Invoices\Http\CustomerController;
@@ -27,6 +28,8 @@ use App\Modules\Months\Http\MonthController;
 use App\Modules\Packs\Http\PackController;
 use App\Modules\People\Http\InviteController;
 use App\Modules\People\Http\PeopleController;
+use App\Modules\Plans\Http\PlanController;
+use App\Modules\Plans\Http\RazorpayHook;
 use App\Modules\Questions\Http\QuestionController;
 use App\Modules\Review\Http\ReviewController;
 use App\Modules\Salaries\Http\SalaryController;
@@ -63,6 +66,15 @@ Route::controller(InviteController::class)->middleware('throttle:30,1')->group(f
     Route::post('/invite/{companyId}/{token}', 'accept');
 });
 
+Route::post('/hooks/razorpay', RazorpayHook::class)->middleware('throttle:300,1');
+
+Route::middleware(['auth', 'hq'])->prefix('hq')->controller(HqController::class)->group(function (): void {
+    Route::get('/', 'index')->name('hq');
+    Route::post('/companies/{id}/plan', 'setPlan')->whereUuid('id');
+    Route::post('/companies/{id}/payment', 'payment')->whereUuid('id');
+    Route::post('/plans/{code}', 'price')->where('code', '[a-z]+');
+});
+
 Route::controller(WhatsAppHook::class)->prefix('hooks/whatsapp')->group(function (): void {
     Route::get('/', 'confirm')->middleware('throttle:30,1');
     Route::post('/', 'receive')->middleware('throttle:1200,1');
@@ -76,7 +88,7 @@ Route::controller(ApprovalLinkController::class)->middleware('throttle:30,1')->g
     Route::post('/approve/{companyId}/{token}', 'decide');
 });
 
-Route::middleware(['auth', 'company'])->prefix('c/{company}')->group(function (): void {
+Route::middleware(['auth', 'company', 'plan'])->prefix('c/{company}')->group(function (): void {
     Route::get('/', ShowCompanyHome::class)->name('company.home');
 
     Route::middleware('may:manage_company')->controller(SetupController::class)->group(function (): void {
@@ -114,6 +126,7 @@ Route::middleware(['auth', 'company'])->prefix('c/{company}')->group(function ()
             Route::post('/', 'store');
             Route::get('/{id}/edit', 'edit')->name('expenses.edit')->whereUuid('id');
             Route::put('/{id}', 'update')->whereUuid('id');
+            Route::post('/{id}/split', 'split')->whereUuid('id');
             Route::post('/{id}/no-bill', 'noBill')->whereUuid('id');
             Route::post('/{id}/cancel', 'cancel')->name('expenses.cancel')->whereUuid('id');
             Route::post('/{id}/restore', 'restore')->name('expenses.restore')->whereUuid('id');
@@ -231,6 +244,11 @@ Route::middleware(['auth', 'company'])->prefix('c/{company}')->group(function ()
         Route::post('/dismiss', 'dismiss');
         Route::post('/bring-back', 'bringBack')->name('review.bring-back');
         Route::post('/ask-ca', 'askCa')->middleware('may:ask_questions');
+    });
+
+    Route::middleware('may:manage_company')->controller(PlanController::class)->prefix('plan')->group(function (): void {
+        Route::get('/', 'show')->name('plan');
+        Route::post('/pay', 'pay')->middleware('throttle:20,1');
     });
 
     Route::post('/ask', AskController::class)->middleware('throttle:60,1');

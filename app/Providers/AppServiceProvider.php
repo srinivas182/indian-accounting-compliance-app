@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Http\Middleware\OnlyOurTeam;
 use App\Modules\Bank\Listeners\MatchNewEntry;
 use App\Modules\Companies\Support\CurrentMember;
 use App\Modules\Dashboard\Books;
@@ -17,6 +18,7 @@ use App\Support\Company\CompanyContext;
 use App\Support\India\GstLookup;
 use App\Support\India\NoGstLookup;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Cache;
@@ -25,6 +27,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Horizon\Horizon;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\Mailer\Bridge\Brevo\Transport\BrevoTransportFactory;
 use Symfony\Component\Mailer\Transport\Dsn;
@@ -51,6 +54,7 @@ final class AppServiceProvider extends ServiceProvider
             new Dsn('brevo+api', 'default', (string) config('services.brevo.key')),
         ));
 
+        Horizon::auth(fn (Request $request): bool => OnlyOurTeam::has($request->user()));
         Event::listen(ExpenseSettled::class, KeepVoucherRight::class);
         Event::listen(ExpenseSettled::class, MatchNewEntry::class);
 
