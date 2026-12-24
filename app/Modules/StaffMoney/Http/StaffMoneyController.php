@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\StaffMoney\Http;
 
+use App\Modules\Bank\Matching\Matcher;
 use App\Modules\Companies\Enums\Ability;
 use App\Modules\Companies\Enums\Role;
 use App\Modules\Companies\Models\Company;
@@ -74,7 +75,7 @@ final readonly class StaffMoneyController
         ]);
     }
 
-    public function pay(Request $request, string $company, string $id, PayBack $payBack): RedirectResponse
+    public function pay(Request $request, string $company, string $id, PayBack $payBack, Matcher $matcher): RedirectResponse
     {
         $user = $this->payable($id);
         $data = $request->validate([...$this->rules(), 'amount_paise' => ['required', 'integer', 'min:0', 'max:100000000000'], 'paid_how' => ['required_unless:amount_paise,0', 'nullable', 'in:upi,bank,cash,salary']], $this->words());
@@ -85,10 +86,12 @@ final readonly class StaffMoneyController
             throw ValidationException::withMessages(['amount_paise' => $e->getMessage()]);
         }
 
+        $matcher->sameAmount($payback->paid_paise);
+
         return back()->with('done', "Saved. Slip {$payback->number} is ready.")->with('undo', route('staff-money.cancel', [$company, 'payback', $payback->id]));
     }
 
-    public function advance(Request $request, string $company, string $id, History $history): RedirectResponse
+    public function advance(Request $request, string $company, string $id, History $history, Matcher $matcher): RedirectResponse
     {
         $user = $this->payable($id);
         $data = $request->validate([...$this->rules(), 'amount_paise' => ['required', 'integer', 'min:1', 'max:100000000000'], 'paid_how' => ['required', 'in:upi,bank,cash'], 'returned' => ['required', 'boolean']], $this->words());
@@ -102,6 +105,8 @@ final readonly class StaffMoneyController
             'dated' => $data['dated'], 'paid_how' => $data['paid_how'], 'reference' => $data['reference'] ?? null, 'recorded_by' => $this->context->userId(),
         ]);
         $history->record($data['returned'] ? 'advance.returned' : 'advance.given', $advance, after: ['name' => $user->name, 'amount_paise' => $data['amount_paise']]);
+
+        $matcher->sameAmount($data['amount_paise']);
 
         return back()->with('done', 'Saved.')->with('undo', route('staff-money.cancel', [$company, 'advance', $advance->id]));
     }

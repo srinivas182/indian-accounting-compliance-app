@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Companies\Support;
 
 use App\Modules\Approvals\Approvers;
+use App\Modules\Bank\Models\BankLine;
 use App\Modules\Companies\Enums\Ability;
 use App\Modules\Companies\Enums\Role;
 use App\Modules\Companies\Models\Membership;
@@ -23,6 +24,7 @@ final readonly class Menu
             ['label' => 'Home', 'path' => '', 'icon' => 'home', 'needs' => []],
             ['label' => 'Money out', 'path' => '/expenses', 'icon' => 'out', 'needs' => [Ability::AddExpenses, Ability::SeeAllExpenses]],
             ['label' => 'Money in', 'path' => '/invoices', 'icon' => 'in', 'needs' => [Ability::SeeInvoices]],
+            ['label' => 'Bank and cards', 'path' => '/bank', 'icon' => 'bank', 'needs' => [Ability::SeeBank], 'count' => $membership->may(Ability::MatchBank) ? BankLine::query()->open()->count() : 0],
             ['label' => $membership->may(Ability::PayPeople) ? 'Staff money' : 'My money', 'path' => '/staff-money', 'icon' => 'wallet', 'needs' => [Ability::AddExpenses]],
             ['label' => 'People', 'path' => '/people', 'icon' => 'people', 'needs' => [Ability::ManagePeople]],
             ['label' => 'Settings', 'path' => '/settings', 'icon' => 'settings', 'needs' => [Ability::ManageCompany]],

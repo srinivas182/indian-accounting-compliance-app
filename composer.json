@@ -12,6 +12,7 @@
         "laravel/framework": "^13.17",
         "laravel/horizon": "^5.52",
         "laravel/tinker": "^3.0",
+        "phpoffice/phpspreadsheet": "^5.13",
         "predis/predis": "^3.8",
         "symfony/brevo-mailer": "^7.4",
         "symfony/http-client": "^7.4"

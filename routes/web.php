@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Modules\Approvals\Http\ApprovalController;
 use App\Modules\Approvals\Http\ApprovalLinkController;
+use App\Modules\Bank\Http\BankController;
+use App\Modules\Bank\Http\LineController;
 use App\Modules\Companies\Http\ChooseCompany;
 use App\Modules\Companies\Http\SetupController;
 use App\Modules\Companies\Http\ShowCompanyHome;
@@ -148,6 +150,29 @@ Route::middleware(['auth', 'company'])->prefix('c/{company}')->group(function ()
         });
         Route::get('/{id}', 'show')->name('invoices.show')->whereUuid('id');
         Route::get('/{id}/pdf', 'pdf')->whereUuid('id');
+    });
+
+    Route::middleware('may:see_bank')->prefix('bank')->group(function (): void {
+        Route::get('/', [BankController::class, 'index'])->name('bank');
+        Route::get('/lines/{id}', [LineController::class, 'show'])->name('bank.line')->whereUuid('id');
+        Route::middleware('may:match_bank')->group(function (): void {
+            Route::controller(BankController::class)->group(function (): void {
+                Route::post('/accounts', 'addAccount');
+                Route::post('/statements', 'upload')->middleware('throttle:30,1');
+                Route::get('/statements/{id}', 'check')->name('bank.statement')->whereUuid('id');
+                Route::post('/statements/{id}/columns', 'columns')->whereUuid('id');
+                Route::post('/statements/{id}/add', 'add')->whereUuid('id');
+                Route::delete('/statements/{id}', 'remove')->whereUuid('id');
+            });
+            Route::controller(LineController::class)->prefix('lines/{id}')->whereUuid('id')->group(function (): void {
+                Route::post('/yes', 'yes');
+                Route::post('/no', 'no');
+                Route::post('/link', 'link');
+                Route::post('/explain', 'explain');
+                Route::post('/expense', 'expense');
+                Route::post('/undo', 'undo')->name('bank.undo');
+            });
+        });
     });
 
     Route::controller(YouController::class)->prefix('you')->group(function (): void {

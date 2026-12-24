@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Invoices\Http;
 
+use App\Modules\Bank\Matching\Matcher;
 use App\Modules\Companies\Enums\Ability;
 use App\Modules\Companies\Support\CurrentMember;
 use App\Modules\History\History;
@@ -116,13 +117,16 @@ final readonly class InvoiceController
         return to_route('invoices', $company)->with('done', 'Draft thrown away.');
     }
 
-    public function makeFinal(string $company, string $id, MakeFinal $final): RedirectResponse
+    public function makeFinal(string $company, string $id, MakeFinal $final, Matcher $matcher): RedirectResponse
     {
         try {
             $invoice = $final->handle(Invoice::query()->findOrFail($id));
         } catch (DomainException $e) {
             throw ValidationException::withMessages(['invoice' => $e->getMessage()]);
         }
+
+        // The money may have come before the invoice was made.
+        $invoice->currency === 'INR' && $invoice->kind === 'invoice' ? $matcher->sameAmount($invoice->total) : null;
 
         return back()->with('done', "{$invoice->number} is ready. Now send it.");
     }
@@ -167,7 +171,7 @@ final readonly class InvoiceController
         return to_route('invoices.edit', [$company, $note->id]);
     }
 
-    public function receive(Request $request, string $company, string $id, RecordReceipt $record): RedirectResponse
+    public function receive(Request $request, string $company, string $id, RecordReceipt $record, Matcher $matcher): RedirectResponse
     {
         $data = $request->validate([
             'dated' => ['required', 'date_format:Y-m-d', 'after:2015-01-01', 'before_or_equal:'.now('Asia/Kolkata')->toDateString()],
@@ -183,6 +187,8 @@ final readonly class InvoiceController
         } catch (DomainException $e) {
             throw ValidationException::withMessages(['received_paise' => $e->getMessage()]);
         }
+
+        $matcher->sameAmount($receipt->received_paise);
 
         return back()->with('done', 'Payment saved.')->with('undo', route('invoices.receipt.cancel', [$company, $receipt->id]));
     }
