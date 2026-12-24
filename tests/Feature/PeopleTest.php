@@ -139,7 +139,7 @@ it('shows the app as another person, without letting anything change', function 
     $member = ($this->add)(User::factory()->create(['name' => 'Arjun']), Role::Staff);
     $this->actingAs($this->sunil)->post("{$this->base}/people/{$member->id}/preview")->assertRedirect($this->base);
 
-    $this->get($this->base)->assertInertia(fn ($page) => $page->where('shell.person', 'Arjun')->where('shell.preview', true)->has('shell.menu', 2));
+    $this->get($this->base)->assertInertia(fn ($page) => $page->where('shell.person', 'Arjun')->where('shell.preview', true)->has('shell.menu', 3));
     $this->get("{$this->base}/people")->assertForbidden();
     $this->post("{$this->base}/people/invites", ['name' => 'X', 'contact' => 'x@example.com', 'role' => 'staff'])->assertForbidden();
 

@@ -7,6 +7,7 @@ use App\Modules\Approvals\Http\ApprovalLinkController;
 use App\Modules\Companies\Http\ChooseCompany;
 use App\Modules\Companies\Http\SetupController;
 use App\Modules\Companies\Http\ShowCompanyHome;
+use App\Modules\EmailBills\Http\ReceiveEmail;
 use App\Modules\Expenses\Http\BillController;
 use App\Modules\Expenses\Http\CategoryController;
 use App\Modules\Expenses\Http\ExpenseController;
@@ -16,6 +17,7 @@ use App\Modules\Identity\Http\YouController;
 use App\Modules\People\Http\InviteController;
 use App\Modules\People\Http\PeopleController;
 use App\Modules\Settings\Http\SettingsController;
+use App\Modules\StaffMoney\Http\StaffMoneyController;
 use App\Modules\Vouchers\Http\VoucherController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -44,6 +46,8 @@ Route::controller(InviteController::class)->middleware('throttle:30,1')->group(f
     Route::get('/invite/{companyId}/{token}', 'show')->name('invite');
     Route::post('/invite/{companyId}/{token}', 'accept');
 });
+
+Route::post('/hooks/brevo-email/{secret}', ReceiveEmail::class)->middleware('throttle:300,1');
 
 Route::controller(ApprovalLinkController::class)->middleware('throttle:30,1')->group(function (): void {
     Route::get('/approve/{companyId}/{token}', 'show')->name('approval.link');
@@ -108,6 +112,15 @@ Route::middleware(['auth', 'company'])->prefix('c/{company}')->group(function ()
     Route::post('/expenses/{id}/decide', [ApprovalController::class, 'decide'])->whereUuid('id');
     Route::post('/expenses/{id}/comments', [ApprovalController::class, 'comment'])->middleware('throttle:30,1')->whereUuid('id');
     Route::get('/vouchers/{id}', [VoucherController::class, 'show'])->name('voucher')->whereUuid('id');
+
+    Route::middleware('may:add_expenses')->controller(StaffMoneyController::class)->prefix('staff-money')->group(function (): void {
+        Route::get('/', 'index')->name('staff-money');
+        Route::get('/slips/{id}', 'slip')->whereUuid('id');
+        Route::post('/cancel/{kind}/{id}', 'cancel')->name('staff-money.cancel')->whereIn('kind', ['advance', 'payback'])->whereUuid('id');
+        Route::get('/{id}', 'person')->name('staff-money.person')->whereUuid('id');
+        Route::post('/{id}/pay', 'pay')->whereUuid('id');
+        Route::post('/{id}/advance', 'advance')->whereUuid('id');
+    });
 
     Route::controller(YouController::class)->prefix('you')->group(function (): void {
         Route::get('/', 'show')->name('you');

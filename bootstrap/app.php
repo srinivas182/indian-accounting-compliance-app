@@ -33,6 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: CheckDevice::class);
         $middleware->redirectGuestsTo('/');
         $middleware->redirectUsersTo('/home');
+        $middleware->preventRequestForgery(except: ['hooks/*']);
         $middleware->alias(['company' => EnterCompany::class, 'may' => RequireAbility::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
