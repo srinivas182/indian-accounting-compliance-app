@@ -17,6 +17,7 @@ use App\Modules\Expenses\Enums\PaidFrom;
 use App\Modules\Expenses\Models\Expense;
 use App\Modules\Invoices\Models\Invoice;
 use App\Modules\Invoices\Support\Receivables;
+use App\Modules\Review\FinancialIq;
 use App\Modules\StaffMoney\Balance;
 use App\Support\Company\CompanyContext;
 use App\Support\India\FiscalYear;
@@ -30,7 +31,7 @@ final readonly class ShowCompanyHome
 {
     public function __construct(private CompanyContext $context, private CurrentMember $member) {}
 
-    public function __invoke(SetupProgress $progress, Risks $risks, Profit $profit, Cash $cash): Response|RedirectResponse
+    public function __invoke(SetupProgress $progress, Risks $risks, Profit $profit, Cash $cash, FinancialIq $iq): Response|RedirectResponse
     {
         $company = Company::query()->findOrFail($this->context->requireCompanyId());
 
@@ -45,6 +46,7 @@ final readonly class ShowCompanyHome
             // Ready steps make place for real numbers.
             'setup' => $setup !== null && array_any($setup, fn (array $s): bool => ! $s['done']) ? $setup : null,
             'risks' => $this->member->may(Ability::SeeInvoices) ? $risks->all() : [],
+            'iq' => $hasData && $this->member->may(Ability::SeeProfit) ? array_intersect_key($iq->for(CarbonImmutable::parse(now('Asia/Kolkata')->format('Y-m-01'))->subMonth()), ['score' => 1, 'words' => 1]) : null,
             'profit' => $hasData && $this->member->may(Ability::SeeProfit) ? $this->profit($profit, $cash) : null,
             'toGet' => $this->member->may(Ability::SeeInvoices) ? $this->toGet() : null,
             'toPay' => $this->member->may(Ability::PayPeople) ? $this->toPay() : null,

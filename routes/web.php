@@ -28,6 +28,7 @@ use App\Modules\Packs\Http\PackController;
 use App\Modules\People\Http\InviteController;
 use App\Modules\People\Http\PeopleController;
 use App\Modules\Questions\Http\QuestionController;
+use App\Modules\Review\Http\ReviewController;
 use App\Modules\Salaries\Http\SalaryController;
 use App\Modules\Settings\Http\SettingsController;
 use App\Modules\StaffMoney\Http\StaffMoneyController;
@@ -223,6 +224,13 @@ Route::middleware(['auth', 'company'])->prefix('c/{company}')->group(function ()
     Route::middleware('may:see_profit')->controller(ProfitController::class)->prefix('profit')->group(function (): void {
         Route::get('/', 'show')->name('profit');
         Route::get('/download', 'download');
+    });
+
+    Route::middleware('may:see_profit')->controller(ReviewController::class)->prefix('profit/review')->group(function (): void {
+        Route::get('/', 'show')->name('review');
+        Route::post('/dismiss', 'dismiss');
+        Route::post('/bring-back', 'bringBack')->name('review.bring-back');
+        Route::post('/ask-ca', 'askCa')->middleware('may:ask_questions');
     });
 
     Route::post('/ask', AskController::class)->middleware('throttle:60,1');
