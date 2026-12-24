@@ -36,6 +36,7 @@ final readonly class BillController
         return Inertia::render('expenses/inbox', [
             'drafts' => $drafts->map(fn (Expense $e): array => [...$view->line($e), 'file' => $e->bill?->name, 'reading' => $e->bill?->reading])->all(),
             'address' => Company::query()->findOrFail($this->member->get()->company_id)->billAddress(),
+            'whatsapp' => config('services.whatsapp.number'),
             'isReading' => $drafts->contains(fn (Expense $e): bool => $e->bill?->reading === 'waiting'),
         ]);
     }

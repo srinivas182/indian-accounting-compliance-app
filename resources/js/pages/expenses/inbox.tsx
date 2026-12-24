@@ -11,7 +11,7 @@ interface Draft extends ExpenseLine {
     reading: 'waiting' | 'done' | 'failed' | null;
 }
 
-export default function BillInbox({ drafts, isReading, address }: { drafts: Draft[]; isReading: boolean; address: string | null }) {
+export default function BillInbox({ drafts, isReading, address, whatsapp }: { drafts: Draft[]; isReading: boolean; address: string | null; whatsapp: string | null }) {
     const company = useCompany();
     const { start, stop } = usePoll(2000, { only: ['drafts', 'isReading'] }, { autoStart: false });
 
@@ -41,6 +41,13 @@ export default function BillInbox({ drafts, isReading, address }: { drafts: Draf
                             );
                         })}
                     </ul>
+                </Card>
+            )}
+            {whatsapp && (
+                <Card title="Send bills on WhatsApp">
+                    <p>
+                        Save <strong>{whatsapp}</strong> in your phone and send a photo of the bill. We know you by your mobile number.
+                    </p>
                 </Card>
             )}
             {address && (

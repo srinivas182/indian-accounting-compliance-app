@@ -1,0 +1,32 @@
+import { expect, test } from '@playwright/test';
+import { isUsable, startCompany, watchErrors } from './support/checks';
+
+test('types a payment, sends its bill, undoes it, and asks a question', async ({ page }, info) => {
+    const noErrors = watchErrors(page);
+    await startCompany(page, info);
+    await page.getByRole('button', { name: 'Ask me' }).click();
+    await expect(page.getByText('Hello Sunil')).toBeVisible();
+    await isUsable(page, info);
+    const field = page.getByLabel('Your question or payment');
+    await field.fill('350 to Raju for auto');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await page.getByRole('button', { name: 'My own money' }).click();
+    await expect(page.getByText(/Saved: ₹350 to Raju/)).toBeVisible();
+    await isUsable(page, info);
+    await page.getByRole('button', { name: 'There is no bill' }).click();
+    await expect(page.getByText(/Voucher V\/.* is made in the name of Raju/)).toBeVisible();
+    await field.fill('how much did we spend this month?');
+    await field.press('Enter');
+    await expect(page.getByText(/The company spent ₹350 this month/)).toBeVisible();
+    await page.getByLabel('Send a bill').setInputFiles('tests/Fixtures/bills/city-computers.pdf');
+    await expect(page.getByText(/I read: ₹2,400/)).toBeVisible({ timeout: 20_000 });
+    await isUsable(page, info);
+    await field.fill('wrong');
+    await field.press('Enter');
+    await expect(page.getByText(/Undone/)).toBeVisible();
+    await page.getByRole('link', { name: 'See each expense' }).click();
+    await expect(page.getByRole('heading', { name: 'Money out' })).toBeVisible();
+    await page.getByRole('button', { name: 'Ask me' }).click();
+    await expect(page.getByText(/Undone/)).toBeVisible();
+    noErrors();
+});

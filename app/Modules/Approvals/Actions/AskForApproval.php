@@ -58,6 +58,7 @@ final readonly class AskForApproval
             ])),
             button: 'See and decide',
             url: route('approval.link', ['companyId' => $this->context->requireCompanyId(), 'token' => $token]),
+            payloads: array_map(fn (string $do): string => "{$this->context->requireCompanyId()}|{$do}:{$expense->id}:{$expense->amount_paise}", ['yes', 'reject', 'question']),
         ), everyWay: true);
     }
 

@@ -67,6 +67,7 @@ final readonly class Decide
                 lines: ['About '.Rupees::format((int) $expense->amount_paise)." to {$expense->payee?->name}:", $question],
                 button: 'Answer',
                 url: route('expenses.show', [$this->context->requireCompanyId(), $expense->id]),
+                payloads: ["{$this->context->requireCompanyId()}|answer:{$expense->id}"],
             ));
 
             return $expense;

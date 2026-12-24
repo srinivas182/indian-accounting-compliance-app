@@ -1,6 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Button, Message, Shell, Toast, type MenuItem } from '../kit';
+import { AskMe } from './ask-me';
 
 interface SharedProps {
     [key: string]: unknown;
@@ -70,7 +71,7 @@ export function Page({ title, note, action, children }: Props) {
     return (
         <Shell company={shell.company.name} person={shell.person} personRole={shell.role} personHref={`/c/${shell.company.id}/you`} menu={shell.menu} current={current?.href ?? ''}>
             <Head title={title} />
-            <div className="mx-auto max-w-6xl space-y-5">
+            <div className="mx-auto max-w-6xl space-y-5 pb-20">
                 {shell.preview && (
                     <Message
                         title={`You are seeing this as ${shell.person}`}
@@ -93,6 +94,7 @@ export function Page({ title, note, action, children }: Props) {
                 </div>
                 {children}
             </div>
+            {!shell.preview && <AskMe company={shell.company.id} />}
             <Toast
                 text={toast?.text ?? null}
                 onDone={hide}
