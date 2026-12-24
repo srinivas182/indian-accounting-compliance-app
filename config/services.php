@@ -26,6 +26,9 @@ return [
 
     'brevo' => [
         'key' => env('BREVO_API_KEY'),
+        // Bills by email: the address part after @, and a long random word in the webhook address.
+        'bills_domain' => env('BILLS_DOMAIN'),
+        'inbound_secret' => env('BREVO_INBOUND_SECRET'),
     ],
 
     'postmark' => [

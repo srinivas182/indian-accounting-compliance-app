@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Expenses\Http;
 
 use App\Modules\Companies\Enums\Ability;
+use App\Modules\Companies\Models\Company;
 use App\Modules\Companies\Support\CurrentMember;
 use App\Modules\Documents\Actions\StoreDocument;
 use App\Modules\Documents\Models\Document;
@@ -34,6 +35,7 @@ final readonly class BillController
 
         return Inertia::render('expenses/inbox', [
             'drafts' => $drafts->map(fn (Expense $e): array => [...$view->line($e), 'file' => $e->bill?->name, 'reading' => $e->bill?->reading])->all(),
+            'address' => Company::query()->findOrFail($this->member->get()->company_id)->billAddress(),
             'isReading' => $drafts->contains(fn (Expense $e): bool => $e->bill?->reading === 'waiting'),
         ]);
     }

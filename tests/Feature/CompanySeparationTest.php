@@ -27,11 +27,12 @@ it('uses a database login that cannot switch the rules off', function (): void {
     expect($login->rolsuper)->toBeFalse()->and($login->rolbypassrls)->toBeFalse();
 });
 
-it('protects every table that holds company data', function (): void {
+it('protects every table with company data that the website can open', function (): void {
     $unprotected = DB::select(<<<'SQL'
         select c.relname from pg_class c
         join pg_attribute a on a.attrelid = c.oid and a.attname = 'company_id' and not a.attisdropped
         where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p')
+          and has_table_privilege(current_user, c.oid, 'select, insert, update, delete')
           and not (c.relrowsecurity and c.relforcerowsecurity
                    and exists (select 1 from pg_policy p where p.polrelid = c.oid))
     SQL);

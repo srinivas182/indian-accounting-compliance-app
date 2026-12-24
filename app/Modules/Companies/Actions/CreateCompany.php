@@ -12,6 +12,7 @@ use App\Modules\History\History;
 use App\Modules\Identity\Models\User;
 use App\Support\Company\CompanyContext;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 final readonly class CreateCompany
 {
@@ -24,7 +25,7 @@ final readonly class CreateCompany
      */
     public function handle(User $owner, string $name, array $details = []): Company
     {
-        $company = new Company(['name' => $name, ...$details]);
+        $company = new Company(['name' => $name, 'mail_code' => Str::lower(Str::random(10)), ...$details]);
         $company->id = $company->newUniqueId();
 
         return $this->context->run($company->id, fn (): Company => DB::transaction(function () use ($company, $owner, $name, $details): Company {

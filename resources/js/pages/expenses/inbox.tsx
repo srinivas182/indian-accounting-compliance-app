@@ -11,7 +11,7 @@ interface Draft extends ExpenseLine {
     reading: 'waiting' | 'done' | 'failed' | null;
 }
 
-export default function BillInbox({ drafts, isReading }: { drafts: Draft[]; isReading: boolean }) {
+export default function BillInbox({ drafts, isReading, address }: { drafts: Draft[]; isReading: boolean; address: string | null }) {
     const company = useCompany();
     const { start, stop } = usePoll(2000, { only: ['drafts', 'isReading'] }, { autoStart: false });
 
@@ -41,6 +41,13 @@ export default function BillInbox({ drafts, isReading }: { drafts: Draft[]; isRe
                             );
                         })}
                     </ul>
+                </Card>
+            )}
+            {address && (
+                <Card title="Forward bills by email">
+                    <p>
+                        Send or forward software, hosting and online bills to <strong className="break-all">{address}</strong>. They show up here.
+                    </p>
                 </Card>
             )}
         </Page>

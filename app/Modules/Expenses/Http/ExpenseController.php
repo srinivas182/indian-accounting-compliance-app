@@ -20,6 +20,7 @@ use App\Modules\Expenses\Support\DuplicateFinder;
 use App\Modules\Expenses\Support\ExpenseView;
 use App\Modules\Expenses\Support\TypedExpense;
 use App\Modules\History\History;
+use App\Modules\StaffMoney\Models\PaybackItem;
 use App\Support\Company\CompanyContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -120,6 +121,7 @@ final readonly class ExpenseController
         $expense = $this->editable($id);
         $wasDraft = $expense->status === ExpenseStatus::Draft;
         $details = $this->details($request);
+        $this->keepPaidBack($expense, $details);
         $this->stopDuplicate($request, $expense, $details);
         $save->handle($expense, $details);
         $next = $wasDraft ? $this->drafts()->oldest()->first() : null;
@@ -133,6 +135,7 @@ final readonly class ExpenseController
     public function cancel(string $company, string $id, History $history): RedirectResponse
     {
         $expense = $this->editable($id);
+        $this->keepPaidBack($expense, null);
         $expense->update(['cancelled_at' => now()]);
         ExpenseSettled::dispatch($expense);
         $history->record('expense.cancelled', $expense, after: ['name' => $expense->payee?->name, 'amount_paise' => $expense->amount_paise]);
@@ -188,6 +191,20 @@ final readonly class ExpenseController
         });
 
         return back()->with('done', $expense->status === ExpenseStatus::Approved ? 'Voucher made.' : 'Saved. The voucher is made after approval.');
+    }
+
+    /**
+     * Money that was paid back stays true to its expense. The pay-back must be cancelled first.
+     *
+     * @param  array<string, mixed>|null  $details  null when the whole expense is cancelled
+     */
+    private function keepPaidBack(Expense $expense, ?array $details): void
+    {
+        $changes = $details === null || $details['amount_paise'] !== $expense->amount_paise || $details['paid_from'] !== $expense->paid_from?->value;
+
+        if ($changes && PaybackItem::isPaidBack($expense->id)) {
+            throw ValidationException::withMessages(['amount_paise' => 'This was paid back already. Cancel the pay-back first.']);
+        }
     }
 
     private function mayEdit(Expense $expense): bool

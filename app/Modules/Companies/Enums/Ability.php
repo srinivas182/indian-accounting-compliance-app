@@ -16,6 +16,7 @@ enum Ability: string
     case SeeProfit = 'see_profit';
     case SeeSalaries = 'see_salaries';
     case DownloadPack = 'download_pack';
+    case PayPeople = 'pay_people';
     case AskQuestions = 'ask_questions';
     case ManagePeople = 'manage_people';
     case ManageCompany = 'manage_company';
