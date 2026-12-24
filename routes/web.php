@@ -24,12 +24,14 @@ use App\Modules\Invoices\Http\InvoiceController;
 use App\Modules\Invoices\Http\PublicInvoiceController;
 use App\Modules\Invoices\Http\ReceiptController;
 use App\Modules\Months\Http\MonthController;
+use App\Modules\Packs\Http\PackController;
 use App\Modules\People\Http\InviteController;
 use App\Modules\People\Http\PeopleController;
 use App\Modules\Questions\Http\QuestionController;
 use App\Modules\Salaries\Http\SalaryController;
 use App\Modules\Settings\Http\SettingsController;
 use App\Modules\StaffMoney\Http\StaffMoneyController;
+use App\Modules\TaxDates\Http\TaxDateController;
 use App\Modules\ToPay\Http\ToPayController;
 use App\Modules\Vouchers\Http\VoucherController;
 use Illuminate\Support\Facades\Route;
@@ -204,6 +206,18 @@ Route::middleware(['auth', 'company'])->prefix('c/{company}')->group(function ()
         Route::post('/', 'close')->middleware('may:close_month');
         Route::post('/open', 'open')->middleware('may:close_month');
         Route::post('/ready', 'ready')->middleware('may:pay_people');
+    });
+
+    Route::middleware('may:download_pack')->controller(PackController::class)->prefix('close/packs')->group(function (): void {
+        Route::get('/', 'index')->name('packs');
+        Route::post('/', 'store');
+        Route::get('/{id}', 'download')->whereUuid('id');
+    });
+
+    Route::middleware('may:see_invoices')->controller(TaxDateController::class)->prefix('close/tax-dates')->group(function (): void {
+        Route::get('/', 'index')->name('tax-dates');
+        Route::post('/done', 'done');
+        Route::post('/undo', 'undo')->name('tax-dates.undo');
     });
 
     Route::middleware('may:see_profit')->controller(ProfitController::class)->prefix('profit')->group(function (): void {

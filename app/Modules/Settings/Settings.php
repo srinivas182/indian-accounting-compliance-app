@@ -19,6 +19,11 @@ final class Settings
         'payment_terms_days' => 15,
         'invoice_reminders' => false,
         'turnover_above_5cr' => false,
+        'gst_quarterly' => false,
+        'cuts_tds' => false,
+        'has_pf_esi' => false,
+        'pays_advance_tax' => false,
+        'daily_note' => true,
     ];
 
     /** The value now, or the value on an earlier day. */

@@ -1,16 +1,33 @@
 import { Head, Link } from '@inertiajs/react';
-import { FrontDoor } from '../kit';
+import { FrontDoor, Tag } from '../kit';
 
-export default function ChooseCompany({ companies }: { companies: { id: string; name: string }[] }) {
+interface Company {
+    id: string;
+    name: string;
+    role: string;
+    waiting: number;
+    first: string | null;
+    closedTo: string | null;
+}
+
+export default function ChooseCompany({ companies }: { companies: Company[] }) {
     return (
         <FrontDoor>
             <Head title="Your companies" />
-            <h1 className="mb-4 text-3xl font-bold">Which company?</h1>
-            <ul className="space-y-2">
+            <h1 className="mb-1 text-3xl font-bold">Your companies</h1>
+            <p className="mb-4 text-muted">The one with the most work comes first.</p>
+            <ul className="space-y-3">
                 {companies.map((company) => (
                     <li key={company.id}>
-                        <Link href={`/c/${company.id}`} className="flex min-h-14 items-center rounded-[10px] border border-edge px-4 text-lg font-semibold hover:bg-soft">
-                            {company.name}
+                        <Link href={`/c/${company.id}`} className="block rounded-xl border border-edge p-4 hover:bg-soft">
+                            <span className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-lg font-bold">{company.name}</span>
+                                <Tag look={company.waiting > 0 ? 'warn' : 'good'}>{company.waiting > 0 ? `${company.waiting} waiting` : 'All done'}</Tag>
+                            </span>
+                            <span className="block">{company.first ?? 'Nothing waits for you.'}</span>
+                            <span className="block text-muted">
+                                {company.role}. {company.closedTo ? `Closed up to ${company.closedTo}` : 'No month closed yet'}
+                            </span>
                         </Link>
                     </li>
                 ))}

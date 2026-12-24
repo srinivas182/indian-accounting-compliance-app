@@ -2,6 +2,7 @@ import { Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import { Page, useCompany } from '../../app/page';
 import { Button, Card, Field, Icon, LinkAsButton, Message } from '../../kit';
+import { MonthTabs } from './tabs';
 
 interface Check {
     id: string;
@@ -29,6 +30,7 @@ export default function CloseMonth({ month, name, before, after, isRunning, chec
 
     return (
         <Page title={name} note={closed ? `Closed by ${closed.by} on ${closed.on}` : left.length === 0 ? 'Everything is there.' : `${checks.length - left.length} of ${checks.length} parts are complete`}>
+            <MonthTabs current="close" />
             <nav aria-label="Months" className="flex flex-wrap gap-2">
                 <LinkAsButton href={company.url(`/close?month=${before}`)}>Month before</LinkAsButton>
                 {after && <LinkAsButton href={company.url(`/close?month=${after}`)}>Month after</LinkAsButton>}
@@ -74,6 +76,12 @@ export default function CloseMonth({ month, name, before, after, isRunning, chec
             {!closed && company.may('pay_people') && !company.preview && <TellCa month={month} />}
             {!closed && mayClose && !isRunning && <CloseIt month={month} name={name} left={left.length} />}
             {!closed && isRunning && <p className="text-muted">You can close {name} when it is over.</p>}
+            {company.may('download_pack') && (
+                <Card title="The pack">
+                    <p className="mb-3">One ZIP with an Excel index, statements, invoices, bills, vouchers and certificates.</p>
+                    <LinkAsButton href={company.url(`/close/packs?month=${month}`)}>Get the pack</LinkAsButton>
+                </Card>
+            )}
             {closed && mayClose && <OpenAgain month={month} />}
         </Page>
     );
