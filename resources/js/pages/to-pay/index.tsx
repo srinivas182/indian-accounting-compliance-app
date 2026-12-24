@@ -45,7 +45,7 @@ export default function ToPay({ bills }: { bills: Bill[] }) {
                                             {bill.due && `, ${bill.isGuess ? 'about' : 'by'} ${bill.due}`}
                                         </p>
                                     </div>
-                                    <div className="flex flex-wrap items-center gap-3">
+                                    <div className="flex w-full flex-wrap items-center justify-between gap-3 sm:w-auto">
                                         {bill.lateDays > 0 && (
                                             <Tag look="bad">
                                                 {bill.lateDays} {bill.lateDays === 1 ? 'day' : 'days'} late
