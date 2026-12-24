@@ -17,6 +17,7 @@ use App\Support\Money\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
+use stdClass;
 
 /**
  * Every entry that makes the profit, for a period. The totals, the chart and "Why?" all add up this one list,
@@ -25,19 +26,74 @@ use Illuminate\Support\Str;
  * Income is counted on the invoice date, and costs on the day of the expense. GST we can claim back is not a cost.
  * Loans, own transfers, the owner's money and tax payments are neither. Equipment is spread over three years.
  *
+ * One page asks for many periods, so each month is read once and kept until the next request.
+ *
  * ponytail: adds up in PHP. Move the sums to SQL when a company has more than about 50,000 entries a year.
  */
-final readonly class Books
+final class Books
 {
     public const EQUIPMENT_MONTHS = 36;
+
+    /** Plain rows, not models: a year has thousands of bank lines. */
+    private const LINE = ['id', 'dated', 'words', 'party', 'amount_paise', 'category_id'];
 
     /** GST on these can usually not be claimed. For the CA to confirm. */
     private const NO_CREDIT = ['staff_meals', 'customer_meals', 'tea', 'travel_food', 'gifts', 'staff_insurance', 'vehicles'];
 
-    public function __construct(private CompanyContext $context) {}
+    /** @var array<string, array<string, list<Entry>>> company => month => entries */
+    private array $kept = [];
+
+    public function __construct(private readonly CompanyContext $context) {}
 
     /** @return list<Entry> */
     public function between(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $company = $this->context->requireCompanyId();
+        $wanted = [];
+
+        for ($month = $from->startOfMonth(); $month->lte($to); $month = $month->addMonth()) {
+            $wanted[] = $month->format('Y-m');
+        }
+
+        // The first question of a page reads the whole last year at once. The next ones need no query.
+        $back = CarbonImmutable::now('Asia/Kolkata')->startOfMonth()->subMonths(12);
+
+        if (! isset($this->kept[$company]) && $from->gte($back) && $to->gt($back)) {
+            $this->kept[$company] = [];
+            $this->between($back, CarbonImmutable::now('Asia/Kolkata')->endOfMonth());
+        }
+
+        $new = array_values(array_filter($wanted, fn (string $m): bool => ! isset($this->kept[$company][$m])));
+
+        if ($new !== []) {
+            foreach ($new as $m) {
+                $this->kept[$company][$m] = [];
+            }
+
+            // One read from the first to the last missing month. Months in between that are there already stay as they are.
+            foreach ($this->load(CarbonImmutable::parse("{$new[0]}-01"), CarbonImmutable::parse($new[count($new) - 1].'-01')->endOfMonth()) as $entry) {
+                if (in_array($m = $entry->day->format('Y-m'), $new, true)) {
+                    $this->kept[$company][$m][] = $entry;
+                }
+            }
+        }
+
+        [$first, $last] = $this->days($from, $to);
+
+        // Only the first and the last month can be cut. All others count in full.
+        return array_merge(...array_map(fn (string $m): array => $m > substr($first, 0, 7) && $m < substr($last, 0, 7)
+            ? $this->kept[$company][$m]
+            : array_values(array_filter($this->kept[$company][$m], fn (Entry $e): bool => ($day = $e->day->toDateString()) >= $first && $day <= $last)), $wanted));
+    }
+
+    /** Entries may change between two requests. */
+    public function forget(): void
+    {
+        $this->kept = [];
+    }
+
+    /** @return list<Entry> */
+    private function load(CarbonImmutable $from, CarbonImmutable $to): array
     {
         return [...$this->invoices($from, $to), ...$this->receipts($from, $to), ...$this->otherIncome($from, $to), ...$this->costs($from, $to), ...$this->equipment($from, $to)];
     }
@@ -73,8 +129,8 @@ final readonly class Books
     /** @return list<Entry> */
     private function otherIncome(CarbonImmutable $from, CarbonImmutable $to): array
     {
-        return array_values(BankLine::query()->where('state', 'done')->where('amount_paise', '>', 0)->whereIn('means', [Means::Interest, Means::OtherIncome])->whereBetween('dated', $this->days($from, $to))->get()
-            ->map(fn (BankLine $l): Entry => $this->line($l, true, 'other', $l->amount_paise))->all());
+        return array_values(BankLine::query()->where('state', 'done')->where('amount_paise', '>', 0)->whereIn('means', [Means::Interest, Means::OtherIncome])->whereBetween('dated', $this->days($from, $to))->toBase()->get(self::LINE)
+            ->map(fn (stdClass $l): Entry => $this->line($l, true, 'other', (int) $l->amount_paise))->all());
     }
 
     /** @return list<Entry> */
@@ -86,9 +142,9 @@ final readonly class Books
             $entries[] = $this->expense($e, $this->withoutGst($e), CarbonImmutable::parse($e->spent_on));
         }
 
-        foreach ($this->lines('expense')->whereBetween('dated', $this->days($from, $to))->get() as $l) {
+        foreach ($this->lines('expense')->whereBetween('dated', $this->days($from, $to))->toBase()->get(self::LINE) as $l) {
             // A refund came in, so it makes the cost smaller.
-            $entries[] = $this->line($l, false, (string) $l->category_id, -$l->amount_paise);
+            $entries[] = $this->line($l, false, (string) $l->category_id, -(int) $l->amount_paise);
         }
 
         return $entries;
@@ -110,8 +166,8 @@ final readonly class Books
             }
         }
 
-        foreach ($this->lines('equipment')->whereBetween('dated', $since)->get() as $l) {
-            foreach ($this->months(CarbonImmutable::parse($l->dated), -$l->amount_paise, $from, $to) as [$day, $paise]) {
+        foreach ($this->lines('equipment')->whereBetween('dated', $since)->toBase()->get(self::LINE) as $l) {
+            foreach ($this->months(CarbonImmutable::parse((string) $l->dated), -(int) $l->amount_paise, $from, $to) as [$day, $paise]) {
                 $entries[] = $this->line($l, false, (string) $l->category_id, $paise, $day);
             }
         }
@@ -169,9 +225,9 @@ final readonly class Books
         return new Entry(false, (string) $e->category_id, $paise, $day, $e->payee->name ?? 'Expense', $note ?? (string) $e->purpose, "/expenses/{$e->id}");
     }
 
-    private function line(BankLine $l, bool $isIncome, string $key, int $paise, ?CarbonImmutable $day = null): Entry
+    private function line(stdClass $l, bool $isIncome, string $key, int $paise, ?CarbonImmutable $day = null): Entry
     {
-        return new Entry($isIncome, $key, $paise, $day ?? CarbonImmutable::parse($l->dated), $l->party === null ? Str::limit($l->words, 50) : Str::title($l->party), 'From the bank statement', "/bank/lines/{$l->id}");
+        return new Entry($isIncome, $key, $paise, $day ?? CarbonImmutable::parse((string) $l->dated), $l->party === null ? Str::limit((string) $l->words, 50) : Str::title((string) $l->party), 'From the bank statement', "/bank/lines/{$l->id}");
     }
 
     /** @return array{0: string, 1: string} */

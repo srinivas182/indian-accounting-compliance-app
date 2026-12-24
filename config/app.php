@@ -28,6 +28,9 @@ return [
     |
     */
 
+    // Told when background work fails.
+    'alert_email' => env('ALERT_EMAIL'),
+
     'env' => env('APP_ENV', 'production'),
 
     /*

@@ -1,5 +1,5 @@
-import { Link, router, useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import { Link, router, useForm, usePoll } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 import { Page, useCompany } from '../../app/page';
 import { Button, Card, Choice, Empty, Field, LinkAsButton, Message, Row, SidePanel, Table, Tabs, Tag, type Column } from '../../kit';
 import { rupees } from '../../lib/money';
@@ -18,6 +18,7 @@ interface Account {
 interface Props {
     accounts: Account[];
     account: string | null;
+    adding: string[];
     cardMissing: number;
     show: 'todo' | 'all';
     openCount: number;
@@ -29,10 +30,19 @@ interface Props {
     statements: { id: string; account: string; from: string | null; to: string | null; lines: number; balances: boolean | null }[];
 }
 
-export default function Bank({ accounts, account, cardMissing, show, openCount, monthName, before, after, lines, statements }: Props) {
+export default function Bank({ accounts, account, adding, cardMissing, show, openCount, monthName, before, after, lines, statements }: Props) {
     const company = useCompany();
     const mayMatch = company.may('match_bank') && !company.preview;
-    const [adding, setAdding] = useState(false);
+    const [isOpen, setIsOpen] = useState(false);
+    const { start, stop } = usePoll(4000, {}, { autoStart: false });
+    const isAdding = adding.length > 0;
+
+    useEffect(() => {
+        if (isAdding) start();
+        else stop();
+        return stop;
+    }, [isAdding, start, stop]);
+
     const first = lines.find((line) => line.status === 'maybe') ?? lines[0];
     const at = (extra: Record<string, string>) => company.url(`/bank?${new URLSearchParams({ ...(account ? { account } : {}), ...extra })}`);
 
@@ -43,7 +53,7 @@ export default function Bank({ accounts, account, cardMissing, show, openCount, 
                     title="Start with your bank account"
                     action={
                         mayMatch && (
-                            <Button look="main" onClick={() => setAdding(true)}>
+                            <Button look="main" onClick={() => setIsOpen(true)}>
                                 Add an account
                             </Button>
                         )
@@ -51,7 +61,7 @@ export default function Bank({ accounts, account, cardMissing, show, openCount, 
                 >
                     Then add its Excel or CSV statement. We sort the payments and tell you what is missing.
                 </Empty>
-                {adding && <AddAccount onClose={() => setAdding(false)} />}
+                {isOpen && <AddAccount onClose={() => setIsOpen(false)} />}
             </Page>
         );
     }
@@ -105,11 +115,16 @@ export default function Bank({ accounts, account, cardMissing, show, openCount, 
                     </Card>
                 ))}
                 {mayMatch && (
-                    <button type="button" onClick={() => setAdding(true)} className="min-h-24 rounded-xl border border-dashed border-edge p-5 text-left font-semibold hover:bg-soft">
+                    <button type="button" onClick={() => setIsOpen(true)} className="min-h-24 rounded-xl border border-dashed border-edge p-5 text-left font-semibold hover:bg-soft">
                         Add another account or card
                     </button>
                 )}
             </div>
+            {adding.map((name) => (
+                <Message key={name} title={`We are sorting the statement of ${name}`}>
+                    This can take a few minutes. The lines show here by themselves.
+                </Message>
+            ))}
             {cardMissing > 0 && (
                 <Message look="warn" title={`${rupees(cardMissing)} was paid to a credit card`}>
                     We do not know what was bought with it. Add the card as an account, then add its statement.
@@ -150,7 +165,7 @@ export default function Bank({ accounts, account, cardMissing, show, openCount, 
                     </ul>
                 </Card>
             )}
-            {adding && <AddAccount onClose={() => setAdding(false)} />}
+            {isOpen && <AddAccount onClose={() => setIsOpen(false)} />}
         </Page>
     );
 }

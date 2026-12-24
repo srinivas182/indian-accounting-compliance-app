@@ -28,4 +28,7 @@ RUN composer dump-autoload --no-dev --optimize && rm /usr/bin/composer \
 ENV SERVER_NAME=:8080 REDIS_CLIENT=predis APP_ENV=production APP_DEBUG=false
 USER web
 EXPOSE 8080
+COPY docker/start.sh /start.sh
+ENTRYPOINT ["/bin/sh", "/start.sh"]
+CMD ["web"]
 HEALTHCHECK CMD wget -qO- http://127.0.0.1:8080/up || exit 1

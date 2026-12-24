@@ -24,6 +24,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Only behind a load balancer of our own. Otherwise anyone could pretend to have another address.
+        is_string(env('TRUSTED_PROXIES')) && env('TRUSTED_PROXIES') !== '' && $middleware->trustProxies(at: explode(',', env('TRUSTED_PROXIES')));
         $middleware->web(append: [
             SecurityHeaders::class,
             CheckDevice::class,
