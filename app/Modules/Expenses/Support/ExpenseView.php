@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace App\Modules\Expenses\Support;
 
+use App\Modules\Companies\Models\Company;
+use App\Modules\Expenses\Enums\ExpenseStatus;
 use App\Modules\Expenses\Models\Expense;
+use App\Support\Company\CompanyContext;
 
 /** The shapes the screens get. Amounts stay in paise. */
-final class ExpenseView
+final readonly class ExpenseView
 {
+    public function __construct(private CompanyContext $context) {}
+
     /** @return array<string, mixed> one line in a list */
     public function line(Expense $expense): array
     {
@@ -20,6 +25,7 @@ final class ExpenseView
             'amountPaise' => $expense->amount_paise,
             'status' => $expense->status->value,
             'addedBy' => $expense->adder->name,
+            'hasBill' => $expense->bill_id !== null,
         ];
     }
 
@@ -37,9 +43,16 @@ final class ExpenseView
             'reference' => $expense->reference,
             'billNumber' => $expense->bill_number,
             'noBillReason' => $expense->no_bill_reason,
+            'bill' => $expense->bill?->only('name', 'mime'),
             'addedOn' => $expense->created_at->timezone('Asia/Kolkata')->format('j M Y, g:i a'),
             'cancelled' => $expense->cancelled_at !== null,
         ];
+    }
+
+    /** Only a company with a GST number can lose the credit. */
+    private function weHaveGst(): bool
+    {
+        return Company::query()->whereKey($this->context->requireCompanyId())->whereNotNull('gstin')->exists();
     }
 
     /** @return array<string, mixed> what the form needs */
@@ -58,6 +71,12 @@ final class ExpenseView
             'billNumber' => $expense->bill_number ?? '',
             'reference' => $expense->reference ?? '',
             'noBillReason' => $expense->no_bill_reason ?? '',
+            'isDraft' => $expense->status === ExpenseStatus::Draft,
+            'bill' => $expense->bill === null ? null : [
+                ...$expense->bill->only('name', 'mime', 'reading'),
+                'currency' => $expense->bill->billFacts()->isForeign() ? $expense->bill->billFacts()->currency : null,
+                'noGstin' => $this->weHaveGst() && $expense->bill->reading === 'done' && $expense->bill->billFacts()->sellerGstin !== null && $expense->bill->billFacts()->buyerGstin === null,
+            ],
         ];
     }
 }

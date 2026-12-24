@@ -1,7 +1,8 @@
-import { router, useForm } from '@inertiajs/react';
-import { useState, type FormEvent } from 'react';
+import { router, useForm, usePoll } from '@inertiajs/react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Page, useCompany } from '../../app/page';
-import { AmountField, Button, Card, Choice, Field, Select } from '../../kit';
+import { AmountField, Button, Card, Choice, Field, LinkButton, Loading, Message, Select } from '../../kit';
+import { BillPicture } from './bill-picture';
 import type { ExpenseForm as Values } from './types';
 
 export interface FormProps {
@@ -20,12 +21,57 @@ const ways = [
 ];
 
 export default function ExpenseForm(props: FormProps) {
+    const company = useCompany();
+    const { expense } = props;
+    const reading = expense.bill?.reading === 'waiting';
+    const { stop, start } = usePoll(1500, { only: ['expense'] }, { autoStart: false });
+
+    useEffect(() => {
+        if (reading) start();
+        else stop();
+        return stop;
+    }, [reading, start, stop]);
+
+    if (!expense.bill) {
+        return (
+            <Page title={expense.id ? 'Change expense' : 'Add an expense'} note={expense.id ? undefined : 'Type one line, or fill in the boxes.'}>
+                {!expense.id && <OneLine key={`line-${props.line}`} line={props.line} />}
+                <Card>
+                    <ExpenseFields key={props.line} {...props} />
+                </Card>
+            </Page>
+        );
+    }
+
     return (
-        <Page title={props.expense.id ? 'Change expense' : 'Add an expense'} note={props.expense.id ? undefined : 'Type one line, or fill in the boxes.'}>
-            {!props.expense.id && <OneLine key={`line-${props.line}`} line={props.line} />}
-            <Card>
-                <ExpenseFields key={props.line} {...props} />
-            </Card>
+        <Page title={expense.isDraft ? 'Check the bill' : 'Change expense'} note={reading ? 'We are reading it. This takes a few seconds.' : expense.isDraft ? 'Is everything right? Then save it.' : undefined}>
+            <div className="grid items-start gap-5 lg:grid-cols-[1fr_1.1fr]">
+                <BillPicture url={company.url(`/expenses/${expense.id}/bill`)} bill={expense.bill} busy={reading} />
+                <Card>
+                    {reading ? (
+                        <Loading lines={6} />
+                    ) : (
+                        <div className="space-y-5">
+                            {expense.bill.reading === 'failed' && (
+                                <Message look="warn" title="We could not read this bill">
+                                    Type what it says. A sharper photo in good light helps next time.
+                                </Message>
+                            )}
+                            {expense.bill.currency && (
+                                <Message look="warn" title={`This bill is in ${expense.bill.currency}`}>
+                                    Enter the rupees that left your bank or card.
+                                </Message>
+                            )}
+                            {expense.bill.noGstin && (
+                                <Message look="warn" title="Your GST number is not on this bill">
+                                    You may lose the GST credit. Ask the shop for a bill with your company name and GST number.
+                                </Message>
+                            )}
+                            <ExpenseFields key={`${expense.id}-${expense.bill.reading}`} {...props} />
+                        </div>
+                    )}
+                </Card>
+            </div>
         </Page>
     );
 }
@@ -65,12 +111,19 @@ export function ExpenseFields({ expense, categories, paidFrom, payees }: FormPro
         bill_number: expense.billNumber,
         reference: expense.reference,
         no_bill_reason: expense.noBillReason,
+        is_different: false,
     });
+    const duplicate = (form.errors as Record<string, string | undefined>).duplicate;
     const { data, setData, errors } = form;
     const groups = [...new Set(categories.map((category) => category.group))];
 
     function save(event: FormEvent) {
         event.preventDefault();
+        send();
+    }
+
+    function send(isDifferent = false) {
+        form.transform((values) => ({ ...values, is_different: isDifferent }));
         if (expense.id) form.put(company.url(`/expenses/${expense.id}`));
         else form.post(company.url('/expenses'));
     }
@@ -97,12 +150,22 @@ export function ExpenseFields({ expense, categories, paidFrom, payees }: FormPro
                     <Field label="Bill number" value={data.bill_number} onChange={(event) => setData('bill_number', event.target.value)} error={errors.bill_number} />
                     <AmountField label="GST in the amount" paise={data.gst_paise} onPaise={(paise) => setData('gst_paise', paise)} error={errors.gst_paise} />
                     <Field label="Payment reference" help="UPI or bank number" value={data.reference} onChange={(event) => setData('reference', event.target.value)} error={errors.reference} />
-                    <Field label="Why there is no bill" value={data.no_bill_reason} onChange={(event) => setData('no_bill_reason', event.target.value)} error={errors.no_bill_reason} />
+                    {!expense.bill && <Field label="Why there is no bill" value={data.no_bill_reason} onChange={(event) => setData('no_bill_reason', event.target.value)} error={errors.no_bill_reason} />}
                 </div>
             </details>
+            {duplicate && (
+                <Message look="warn" title="You may have this one already" action={<Button onClick={() => send(true)}>It is a different one. Save it</Button>}>
+                    {duplicate}
+                </Message>
+            )}
             <Button type="submit" look="main" wide busy={form.processing}>
                 Save expense
             </Button>
+            {expense.isDraft && (
+                <p className="text-center">
+                    <LinkButton onClick={() => router.post(company.url(`/expenses/${expense.id}/cancel`))}>This is not a bill. Remove it</LinkButton>
+                </p>
+            )}
         </form>
     );
 }

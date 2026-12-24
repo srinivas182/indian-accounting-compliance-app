@@ -30,12 +30,15 @@ return [
     |
     */
 
+    // Bills and statements. Always a private place.
+    'documents' => env('DOCUMENT_DISK', 'local'),
+
     'disks' => [
 
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

@@ -6,6 +6,7 @@ namespace App\Modules\Expenses\Models;
 
 use App\Modules\Companies\Enums\Ability;
 use App\Modules\Companies\Support\CurrentMember;
+use App\Modules\Documents\Models\Document;
 use App\Modules\Expenses\Enums\ExpenseStatus;
 use App\Modules\Expenses\Enums\PaidFrom;
 use App\Modules\Identity\Models\User;
@@ -35,12 +36,14 @@ use Illuminate\Support\Carbon;
  * @property string|null $bill_number
  * @property string|null $no_bill_reason
  * @property string|null $split_from
+ * @property string|null $bill_id
  * @property string $came_from
  * @property Carbon|null $cancelled_at
  * @property Carbon $created_at
  * @property-read Payee|null $payee
  * @property-read Category|null $category
  * @property-read User $adder
+ * @property-read Document|null $bill
  */
 final class Expense extends Model
 {
@@ -50,7 +53,7 @@ final class Expense extends Model
 
     protected $attributes = [
         'status' => 'draft', 'payee_id' => null, 'category_id' => null, 'spent_on' => null, 'amount_paise' => null, 'gst_paise' => null, 'purpose' => null,
-        'paid_from' => null, 'paid_how' => null, 'reference' => null, 'bill_number' => null, 'no_bill_reason' => null, 'split_from' => null, 'came_from' => 'website', 'cancelled_at' => null,
+        'paid_from' => null, 'paid_how' => null, 'reference' => null, 'bill_number' => null, 'no_bill_reason' => null, 'split_from' => null, 'bill_id' => null, 'came_from' => 'website', 'cancelled_at' => null,
     ];
 
     protected function casts(): array
@@ -68,6 +71,12 @@ final class Expense extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    /** @return BelongsTo<Document, $this> */
+    public function bill(): BelongsTo
+    {
+        return $this->belongsTo(Document::class);
     }
 
     /** @return BelongsTo<User, $this> */

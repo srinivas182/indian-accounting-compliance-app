@@ -15,7 +15,9 @@ RUN pnpm build
 
 # 3. What runs on the server
 FROM dunglas/frankenphp:1-php8.4-alpine
-RUN install-php-extensions pdo_pgsql intl gd zip opcache pcntl
+RUN install-php-extensions pdo_pgsql intl gd zip opcache pcntl \
+    && apk add --no-cache poppler-utils tesseract-ocr tesseract-ocr-data-eng
+COPY docker/php.ini /usr/local/etc/php/conf.d/app.ini
 WORKDIR /app
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 COPY . .

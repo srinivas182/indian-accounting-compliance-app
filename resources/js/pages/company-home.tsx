@@ -1,5 +1,7 @@
+import { Link } from '@inertiajs/react';
 import { Page, useCompany } from '../app/page';
-import { Card, LinkAsButton, LinkRow, Tag } from '../kit';
+import { Card, LinkRow, Tag } from '../kit';
+import { AddBills } from './expenses/add-bills';
 
 interface Step {
     title: string;
@@ -16,9 +18,14 @@ export default function CompanyHome({ setup }: { setup: Step[] | null }) {
         <Page title={`Welcome, ${company.person}`} note={setup ? 'Your company is ready. Do one thing next.' : company.name}>
             {company.may('add_expenses') && (
                 <section className="rounded-xl bg-brand p-5 text-white">
-                    <h2 className="text-xl font-bold">Add an expense</h2>
-                    <p className="mb-4">Type one line, such as &ldquo;350 for auto&rdquo;. We fill in the rest.</p>
-                    <LinkAsButton href={company.url('/expenses/new')}>Add an expense</LinkAsButton>
+                    <h2 className="text-xl font-bold">Add a bill</h2>
+                    <p className="mb-4">Take a photo or choose a PDF. We read it for you.</p>
+                    <div className="flex flex-wrap gap-2">
+                        <AddBills look="plain" />
+                        <Link href={company.url('/expenses/new')} className="inline-flex min-h-11 items-center px-2 font-semibold underline underline-offset-4">
+                            No bill? Type it
+                        </Link>
+                    </div>
                 </section>
             )}
             {setup && (

@@ -31,6 +31,7 @@ final class HistoryWords
             'settings.changed' => ['text' => 'changed '.$this->settings($after), 'before' => $this->settings($before)],
             'expense.added' => ['text' => 'added '.$this->money($after)." to {$name}", 'before' => null],
             'expense.changed' => ['text' => 'changed the expense to '.$this->expense($after), 'before' => $this->expense($before)],
+            'expense.bill_added' => ['text' => 'added the bill for '.$this->money($after)." to {$name}", 'before' => null],
             'expense.cancelled' => ['text' => 'cancelled '.$this->money($after)." to {$name}", 'before' => null],
             'expense.restored' => ['text' => 'brought back '.$this->money($after)." to {$name}", 'before' => null],
             'category.added' => ['text' => "added the category {$name}", 'before' => null],

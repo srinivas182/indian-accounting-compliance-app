@@ -5,7 +5,7 @@ test('adds an expense from one line, finds it and cancels it', async ({ page }, 
     const noErrors = watchErrors(page);
     await startCompany(page, info);
     const home = page.url();
-    await page.getByRole('link', { name: 'Add an expense' }).click();
+    await page.getByRole('link', { name: 'No bill? Type it' }).click();
     await page.getByLabel('Say it in one line').fill('5000 paid to Lakshmi Pantry by UPI');
     await page.keyboard.press('Enter');
     await expect(page.getByLabel('Paid to')).toHaveValue('Lakshmi Pantry');

@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Modules\Companies\Support\CurrentMember;
+use App\Modules\Documents\Reading\BillReader;
+use App\Modules\Documents\Reading\HelpedBillReader;
+use App\Modules\Documents\Reading\RuleBillReader;
 use App\Support\Company\CompanyAwarePostgresConnector;
 use App\Support\Company\CompanyContext;
 use App\Support\India\GstLookup;
@@ -26,6 +29,7 @@ final class AppServiceProvider extends ServiceProvider
         $this->app->scoped(CompanyContext::class);
         $this->app->scoped(CurrentMember::class);
         $this->app->bind(GstLookup::class, NoGstLookup::class);
+        $this->app->bind(BillReader::class, fn ($app) => $app->make(config('documents.reader') === 'ai' ? HelpedBillReader::class : RuleBillReader::class));
         $this->app->bind('db.connector.pgsql', CompanyAwarePostgresConnector::class);
     }
 

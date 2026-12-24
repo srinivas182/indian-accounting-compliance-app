@@ -8,6 +8,7 @@ export interface ExpenseLine {
     amountPaise: number | null;
     status: 'draft' | 'waiting' | 'approved' | 'rejected';
     addedBy: string;
+    hasBill: boolean;
 }
 
 export interface ExpenseFull extends ExpenseLine {
@@ -18,6 +19,7 @@ export interface ExpenseFull extends ExpenseLine {
     reference: string | null;
     billNumber: string | null;
     noBillReason: string | null;
+    bill: { name: string; mime: string } | null;
     addedOn: string;
     cancelled: boolean;
 }
@@ -35,11 +37,18 @@ export interface ExpenseForm {
     billNumber: string;
     reference: string;
     noBillReason: string;
+    isDraft: boolean;
+    bill: { name: string; mime: string; reading: 'waiting' | 'done' | 'failed'; currency: string | null; noGstin: boolean } | null;
+}
+
+/** What the owner most needs to know about one line. */
+export function lineStatus(line: Pick<ExpenseLine, 'status' | 'hasBill'>): { look: TagLook; words: string } {
+    return line.status === 'approved' && !line.hasBill ? { look: 'warn', words: 'Bill missing' } : statusWords[line.status];
 }
 
 export const statusWords: Record<ExpenseLine['status'], { look: TagLook; words: string }> = {
     draft: { look: 'warn', words: 'Not finished' },
     waiting: { look: 'info', words: 'Needs approval' },
-    approved: { look: 'good', words: 'Saved' },
+    approved: { look: 'good', words: 'Complete' },
     rejected: { look: 'bad', words: 'Not approved' },
 };
