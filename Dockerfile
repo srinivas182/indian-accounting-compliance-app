@@ -16,7 +16,8 @@ RUN pnpm build
 # 3. What runs on the server
 FROM dunglas/frankenphp:1-php8.4-alpine
 RUN install-php-extensions pdo_pgsql intl gd zip opcache pcntl \
-    && apk add --no-cache poppler-utils tesseract-ocr tesseract-ocr-data-eng
+    && apk add --no-cache poppler-utils tesseract-ocr tesseract-ocr-data-eng libcap \
+    && setcap cap_net_bind_service=+ep /usr/local/bin/frankenphp # Ports 80 and 443 without being root
 COPY docker/php.ini /usr/local/etc/php/conf.d/app.ini
 WORKDIR /app
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer

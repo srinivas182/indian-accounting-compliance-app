@@ -37,7 +37,7 @@ final class AddLargeStatement implements ShouldQueue
                     $add->handle($statement, $file->read($statement), $this->closingPaise);
                 } catch (DomainException) {
                     // A closed month, for example. The person checks the file again and sees why.
-                    $statement->update(['status' => 'checking']);
+                    Statement::query()->whereKey($statement->id)->where('status', 'adding')->update(['status' => 'checking']);
                 }
             });
         } finally {

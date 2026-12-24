@@ -35,7 +35,7 @@ final class CheckReady extends Command
             ['The website cannot switch off the company rules', $this->works(fn (): bool => $this->loginIsLimited()), 'DB_USERNAME must not be a superuser, must not have BYPASSRLS, and must not own the tables'],
             ['Every company table is protected', $this->works(fn (): bool => $this->tablesAreProtected()), 'A table with company_id has no row rule. Use CompanyTable::protect()'],
             ['The database is up to date', $this->works(fn (): bool => $this->isMigrated()), 'Run php artisan migrate --database=owner --force'],
-            ['The cache works', $this->works(fn (): bool => Cache::put('ready', 1, 5) && Cache::get('ready') === 1), 'Check REDIS_HOST and REDIS_PASSWORD'],
+            ['The cache works', $this->works(fn (): bool => Cache::put('ready', 1, 5) && is_numeric(Cache::get('ready'))), 'Check REDIS_HOST and REDIS_PASSWORD'],
             ['Work runs in the background', config('queue.default') !== 'sync', 'Set QUEUE_CONNECTION=redis and start the worker'],
             ['Files can be stored and read', $this->works(fn (): bool => $this->canStore()), 'Check DOCUMENT_DISK and the AWS_ settings'],
             ['PDF and photo readers are installed', $this->works(fn (): bool => Process::run('pdftotext -v')->successful() && Process::run('tesseract --version')->successful()), 'Install poppler-utils and tesseract-ocr'],

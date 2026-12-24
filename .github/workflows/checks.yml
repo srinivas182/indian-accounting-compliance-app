@@ -102,3 +102,11 @@ jobs:
           docker run -d --name app -p 8080:8080 -e APP_KEY=base64:$(openssl rand -base64 32) -e SESSION_DRIVER=array -e CACHE_STORE=array -e LOG_CHANNEL=stderr app:check
           for i in $(seq 20); do curl -fsS http://127.0.0.1:8080/ -o /dev/null && exit 0; sleep 1; done
           docker logs app; exit 1
+      - name: It can use port 80 without being root, and the other two jobs start
+        run: |
+          E="-e APP_KEY=base64:$(openssl rand -base64 32) -e SESSION_DRIVER=array -e CACHE_STORE=array -e LOG_CHANNEL=stderr"
+          docker run -d --name low -p 8081:80 -e SERVER_NAME=:80 $E app:check
+          sleep 5; curl -fsS http://127.0.0.1:8081/ -o /dev/null || { docker logs low; exit 1; }
+          test "$(docker exec low id -u)" != 0
+          docker run --rm $E app:check php artisan schedule:list
+          docker run --rm $E app:check php artisan list horizon | grep -q horizon:status

@@ -130,7 +130,7 @@ Route::middleware(['auth', 'company'])->prefix('c/{company}')->group(function ()
         Route::get('/expenses/{id}/bill', 'file')->middleware('may:add_expenses,see_all_expenses')->whereUuid('id');
     });
 
-    Route::get('/approvals', [ApprovalController::class, 'index'])->name('approvals');
+    Route::get('/approvals', [ApprovalController::class, 'index'])->middleware('may:pay_people')->name('approvals');
     Route::post('/expenses/{id}/decide', [ApprovalController::class, 'decide'])->whereUuid('id');
     Route::post('/expenses/{id}/comments', [ApprovalController::class, 'comment'])->middleware('throttle:30,1')->whereUuid('id');
     Route::get('/vouchers/{id}', [VoucherController::class, 'show'])->name('voucher')->whereUuid('id');
