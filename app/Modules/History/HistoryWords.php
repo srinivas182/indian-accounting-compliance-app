@@ -6,6 +6,7 @@ namespace App\Modules\History;
 
 use App\Modules\History\Models\HistoryEntry;
 use App\Modules\Settings\SettingsPages;
+use App\Support\Money\Money;
 use App\Support\Money\Rupees;
 
 /** Turns one line of history into words an owner understands. */
@@ -40,6 +41,11 @@ final class HistoryWords
             'advance.given' => ['text' => "gave {$name} ".$this->money($after).' in advance', 'before' => null],
             'advance.returned' => ['text' => 'got '.$this->money($after)." back from {$name}", 'before' => null],
             'advance.cancelled' => ['text' => 'cancelled the advance of '.$this->money($after)." for {$name}", 'before' => null],
+            'invoice.final' => ['text' => 'made '.$this->text($after['number'] ?? '')." for {$name}, ".Money::format(is_int($after['amount'] ?? null) ? $after['amount'] : 0, $this->text($after['currency'] ?? 'INR')), 'before' => null],
+            'receipt.added' => ['text' => 'added '.$this->money($after)." from {$name} for ".$this->text($after['number'] ?? ''), 'before' => null],
+            'receipt.cancelled' => ['text' => 'removed '.$this->money($after)." from {$name} for ".$this->text($after['number'] ?? ''), 'before' => null],
+            'customer.added' => ['text' => "added the customer {$name}", 'before' => null],
+            'customer.changed' => ['text' => "changed the customer {$name}", 'before' => null],
             'expense.bill_added' => ['text' => 'added the bill for '.$this->money($after)." to {$name}", 'before' => null],
             'expense.cancelled' => ['text' => 'cancelled '.$this->money($after)." to {$name}", 'before' => null],
             'expense.restored' => ['text' => 'brought back '.$this->money($after)." to {$name}", 'before' => null],
@@ -90,6 +96,7 @@ final class HistoryWords
             $words[] = ($field['label'] ?? $key).': '.match (true) {
                 $value === null || $value === '' => 'empty',
                 is_bool($value) => $value ? 'on' : 'off',
+                ($field['kind'] ?? '') === 'account' => 'number ending '.substr($this->text($value), -4),
                 ($field['kind'] ?? '') === 'money' && is_int($value) => Rupees::format($value),
                 ($field['kind'] ?? '') === 'list' => array_find($field['options'] ?? [], fn (array $o): bool => $o['value'] === $value)['label'] ?? $this->text($value),
                 default => $this->text($value),

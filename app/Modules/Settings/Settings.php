@@ -14,6 +14,11 @@ final class Settings
         'approval_limit_paise' => 100_000,
         'backup_approver' => true,
         'voucher_always' => false,
+        'invoice_prefix' => 'INV',
+        'invoice_first_number' => 1,
+        'payment_terms_days' => 15,
+        'invoice_reminders' => false,
+        'turnover_above_5cr' => false,
     ];
 
     /** The value now, or the value on an earlier day. */

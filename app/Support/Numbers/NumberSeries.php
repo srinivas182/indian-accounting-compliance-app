@@ -24,8 +24,13 @@ final class NumberSeries extends Model
 
     protected $attributes = ['last' => 0];
 
+    protected function casts(): array
+    {
+        return ['last' => 'integer'];
+    }
+
     /** Must run inside a transaction: if the work fails, the number is free again. */
-    public static function next(string $kind, FiscalYear $year): int
+    public static function next(string $kind, FiscalYear $year, int $first = 1): int
     {
         if (DB::transactionLevel() === 0) {
             throw new LogicException('Take a number only inside a transaction.');
@@ -33,7 +38,8 @@ final class NumberSeries extends Model
 
         $series = self::query()->firstOrCreate(['kind' => $kind, 'year' => $year->name()]);
         $series = self::query()->lockForUpdate()->findOrFail($series->id);
-        $series->increment('last');
+        // A company that starts mid-year continues from its old numbers.
+        $series->update(['last' => max($series->last + 1, $first)]);
 
         return $series->last;
     }

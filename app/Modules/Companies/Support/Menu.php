@@ -22,6 +22,7 @@ final readonly class Menu
         $items = [
             ['label' => 'Home', 'path' => '', 'icon' => 'home', 'needs' => []],
             ['label' => 'Money out', 'path' => '/expenses', 'icon' => 'out', 'needs' => [Ability::AddExpenses, Ability::SeeAllExpenses]],
+            ['label' => 'Money in', 'path' => '/invoices', 'icon' => 'in', 'needs' => [Ability::SeeInvoices]],
             ['label' => $membership->may(Ability::PayPeople) ? 'Staff money' : 'My money', 'path' => '/staff-money', 'icon' => 'wallet', 'needs' => [Ability::AddExpenses]],
             ['label' => 'People', 'path' => '/people', 'icon' => 'people', 'needs' => [Ability::ManagePeople]],
             ['label' => 'Settings', 'path' => '/settings', 'icon' => 'settings', 'needs' => [Ability::ManageCompany]],

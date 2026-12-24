@@ -41,7 +41,7 @@ final readonly class ExpenseView
             ...$this->line($expense),
             'gstPaise' => $expense->gst_paise,
             'purpose' => $expense->purpose,
-            'paidFrom' => $expense->paid_from?->label(),
+            'paidFrom' => $expense->paid_from === PaidFrom::Own ? $expense->adder->name."'s own money" : ($expense->paid_from === PaidFrom::Advance ? 'Cash given in advance' : $expense->paid_from?->label()),
             'paidHow' => match ($expense->paid_how) {
                 'upi' => 'UPI', 'card' => 'Card', 'cash' => 'Cash', 'bank' => 'Bank transfer', default => null,
             },
