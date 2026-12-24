@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Modules\Companies\Http\ChooseCompany;
 use App\Modules\Companies\Http\SetupController;
 use App\Modules\Companies\Http\ShowCompanyHome;
+use App\Modules\Expenses\Http\CategoryController;
+use App\Modules\Expenses\Http\ExpenseController;
 use App\Modules\History\Http\HistoryController;
 use App\Modules\Identity\Http\SignInController;
 use App\Modules\Identity\Http\YouController;
@@ -62,9 +64,25 @@ Route::middleware(['auth', 'company'])->prefix('c/{company}')->group(function ()
         Route::get('/settings/history', [HistoryController::class, 'index'])->name('history');
         Route::get('/settings/history/download', [HistoryController::class, 'download']);
         Route::post('/settings/undo/{id}', [SettingsController::class, 'undo'])->name('settings.undo')->whereUuid('id');
+        Route::get('/settings/categories', [CategoryController::class, 'index']);
+        Route::post('/settings/categories', [CategoryController::class, 'store']);
+        Route::put('/settings/categories/{id}', [CategoryController::class, 'update'])->whereUuid('id');
         Route::get('/settings', [SettingsController::class, 'index'])->name('settings');
         Route::get('/settings/{page}', [SettingsController::class, 'edit']);
         Route::put('/settings/{page}', [SettingsController::class, 'save']);
+    });
+
+    Route::middleware('may:add_expenses,see_all_expenses')->controller(ExpenseController::class)->prefix('expenses')->group(function (): void {
+        Route::get('/', 'index')->name('expenses');
+        Route::middleware('may:add_expenses')->group(function (): void {
+            Route::get('/new', 'create')->name('expenses.new');
+            Route::post('/', 'store');
+            Route::get('/{id}/edit', 'edit')->whereUuid('id');
+            Route::put('/{id}', 'update')->whereUuid('id');
+            Route::post('/{id}/cancel', 'cancel')->name('expenses.cancel')->whereUuid('id');
+            Route::post('/{id}/restore', 'restore')->name('expenses.restore')->whereUuid('id');
+        });
+        Route::get('/{id}', 'show')->name('expenses.show')->whereUuid('id');
     });
 
     Route::controller(YouController::class)->prefix('you')->group(function (): void {

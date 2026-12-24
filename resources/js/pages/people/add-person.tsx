@@ -22,12 +22,7 @@ export function AddPerson({ url, roles, onDone, main = true }: { url: string; ro
         <form onSubmit={send} noValidate className="space-y-4">
             <Field label="Name" value={form.data.name} onChange={(event) => form.setData('name', event.target.value)} error={form.errors.name} autoComplete="off" />
             <Field label="Mobile number or email" value={form.data.contact} onChange={(event) => form.setData('contact', event.target.value)} error={form.errors.contact} autoComplete="off" />
-            <Choice label="What do they do?" options={roles} value={form.data.role} onChange={(role) => form.setData('role', role)} />
-            {form.errors.role && (
-                <p role="alert" className="font-semibold text-bad">
-                    {form.errors.role}
-                </p>
-            )}
+            <Choice label="What do they do?" options={roles} value={form.data.role} onChange={(role) => form.setData('role', role)} error={form.errors.role} />
             <Button type="submit" look={main ? 'main' : 'plain'} wide busy={form.processing}>
                 Send invite
             </Button>

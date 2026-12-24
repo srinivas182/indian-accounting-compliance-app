@@ -14,15 +14,16 @@ final class Menu
     public function for(Membership $membership): array
     {
         $items = [
-            ['label' => 'Home', 'path' => '', 'icon' => 'home', 'needs' => null],
-            ['label' => 'People', 'path' => '/people', 'icon' => 'people', 'needs' => Ability::ManagePeople],
-            ['label' => 'Settings', 'path' => '/settings', 'icon' => 'settings', 'needs' => Ability::ManageCompany],
+            ['label' => 'Home', 'path' => '', 'icon' => 'home', 'needs' => []],
+            ['label' => 'Money out', 'path' => '/expenses', 'icon' => 'out', 'needs' => [Ability::AddExpenses, Ability::SeeAllExpenses]],
+            ['label' => 'People', 'path' => '/people', 'icon' => 'people', 'needs' => [Ability::ManagePeople]],
+            ['label' => 'Settings', 'path' => '/settings', 'icon' => 'settings', 'needs' => [Ability::ManageCompany]],
         ];
 
         $menu = [];
 
         foreach ($items as $item) {
-            if ($item['needs'] === null || $membership->may($item['needs'])) {
+            if ($item['needs'] === [] || array_any($item['needs'], $membership->may(...))) {
                 $menu[] = ['label' => $item['label'], 'href' => "/c/{$membership->company_id}{$item['path']}", 'icon' => $item['icon']];
             }
         }

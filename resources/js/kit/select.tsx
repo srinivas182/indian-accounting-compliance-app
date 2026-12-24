@@ -2,7 +2,9 @@ import { useId, type ComponentProps } from 'react';
 
 interface Props extends Omit<ComponentProps<'select'>, 'id'> {
     label: string;
-    options: readonly { value: string; label: string }[];
+    options?: readonly { value: string; label: string }[];
+    /** The same list, in named parts. */
+    groups?: readonly { label: string; options: readonly { value: string; label: string }[] }[];
     help?: string;
     error?: string;
     /** Shown first, when nothing is chosen yet. */
@@ -10,7 +12,7 @@ interface Props extends Omit<ComponentProps<'select'>, 'id'> {
 }
 
 /** The phone's own list. Use it for more than five choices. */
-export function Select({ label, options, help, error, empty, className = '', ...rest }: Props) {
+export function Select({ label, options = [], groups = [], help, error, empty, className = '', ...rest }: Props) {
     const id = useId();
     const note = error ?? help;
 
@@ -31,6 +33,15 @@ export function Select({ label, options, help, error, empty, className = '', ...
                     <option key={option.value} value={option.value}>
                         {option.label}
                     </option>
+                ))}
+                {groups.map((group) => (
+                    <optgroup key={group.label} label={group.label}>
+                        {group.options.map((option) => (
+                            <option key={option.value} value={option.value}>
+                                {option.label}
+                            </option>
+                        ))}
+                    </optgroup>
                 ))}
             </select>
             {note && (

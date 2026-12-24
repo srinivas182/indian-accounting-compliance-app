@@ -11,6 +11,7 @@ export default function Settings({ pages }: { pages: { key: string; title: strin
                     {pages.map((page) => (
                         <LinkRow key={page.key} href={company.url(`/settings/${page.key}`)} title={page.title} note={page.note} />
                     ))}
+                    <LinkRow href={company.url('/settings/categories')} title="Categories" note="What your money goes to" />
                     <LinkRow href={company.url('/people')} title="People" note="Who can open your company" />
                     <LinkRow href={company.url('/settings/history')} title="History" note="Who changed what, and when" />
                     <LinkRow href={company.url('/you')} title="You" note="Your name, contacts and devices" />
