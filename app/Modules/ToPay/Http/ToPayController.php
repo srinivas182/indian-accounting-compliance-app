@@ -48,6 +48,13 @@ final readonly class ToPayController
 
         DB::transaction(function () use ($expense, $data, $history): void {
             $expense->update(['paid_from' => PaidFrom::Company, 'paid_how' => $data['paid_how'], 'reference' => $data['reference'] ?? $expense->reference]);
+            $facts = $expense->bill?->billFacts();
+
+            // The person saw the warning and paid. From now on this is the known account.
+            if ($facts?->payToHash !== null) {
+                $expense->payee?->update(['pay_to_hash' => $facts->payToHash, 'pay_to_last4' => $facts->payToLast4]);
+            }
+
             $history->record('expense.paid', $expense, after: ['name' => $expense->payee?->name, 'amount_paise' => $expense->amount_paise]);
             ExpenseSettled::dispatch($expense);
         });

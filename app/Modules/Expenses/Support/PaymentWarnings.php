@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Expenses\Support;
 
+use App\Modules\Expenses\Enums\ExpenseStatus;
+use App\Modules\Expenses\Enums\PaidFrom;
 use App\Modules\Expenses\Models\Expense;
 use App\Support\Money\Rupees;
 
@@ -13,6 +15,11 @@ final class PaymentWarnings
     /** @return list<string> */
     public function for(Expense $expense): array
     {
+        // The money went out already. A warning would come too late.
+        if ($expense->status === ExpenseStatus::Approved && $expense->paid_from !== PaidFrom::NotPaid) {
+            return [];
+        }
+
         $warnings = [];
         $payee = $expense->payee;
         $facts = $expense->bill?->billFacts();

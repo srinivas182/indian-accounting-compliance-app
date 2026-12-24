@@ -25,6 +25,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -176,7 +177,7 @@ final readonly class BankController
         $open = BankLine::query()->open()->where('statement_id', $id)->count();
         $done = $statement->new_lines - $open;
 
-        return to_route('bank', $company)->with('done', $statement->new_lines === 0 ? 'All these lines were here already.' : "{$statement->new_lines} lines added. {$done} are sorted, {$open} need you.");
+        return to_route('bank', $company)->with('done', $statement->new_lines === 0 ? 'All these lines were here already.' : "{$statement->new_lines} ".Str::plural('line', $statement->new_lines)." added. Sorted: {$done}. Waiting for you: {$open}.");
     }
 
     public function remove(string $company, string $id, RemoveStatement $remove): RedirectResponse

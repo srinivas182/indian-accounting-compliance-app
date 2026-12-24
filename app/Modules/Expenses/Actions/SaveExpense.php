@@ -62,7 +62,7 @@ final readonly class SaveExpense
         });
     }
 
-    /** The first account is remembered. A new one replaces it only when a person saved the bill after seeing the warning. */
+    /** The first account is remembered. A different one replaces it only when a person says the bill was paid. */
     private function rememberAccount(Expense $expense, Payee $payee, bool $isNew): void
     {
         $facts = $isNew ? $expense->bill?->billFacts() : null;
