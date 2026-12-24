@@ -34,7 +34,7 @@ final readonly class Questions
         'to_pay' => ['/\b(to pay|need to pay|bills? due|unpaid bills?|have to pay|payable\w*|we owe)\b/i', [Ability::PayPeople], 'What do we have to pay?'],
         'to_get' => ['/\b(owes?|owed|to receive|to get|receivable\w*|unpaid invoices?|pending payments?|customers? (still )?(due|pay))\b/i', [Ability::SeeInvoices], 'Who owes us money?'],
         'missing' => ['/\b(missing|not matched|unmatched|need(s)? (a )?bill|without (a )?bill|to fix)\b/i', [Ability::MatchBank], 'What is missing?'],
-        'balance' => ['/\b(bank|balance|cash in hand|how much (money )?do we have)\b/i', [Ability::SeeBank], 'How much is in the bank?'],
+        'balance' => ['/\b(bank|balance|cash in hand|how much (money )?do we have)\b/i', [Ability::SeeProfit], 'How much is in the bank?'],
         'billed' => ['/\b(invoiced?|billed|sales?|turnover)\b/i', [Ability::SeeInvoices], 'How much did we invoice this month?'],
         'spent' => ['/\b(spen[dt]\w*|expenses?|pay|paid|costs?|money out|go(es|ne)?|how much)\b/i', [Ability::AddExpenses, Ability::SeeAllExpenses], 'How much did we spend this month?'],
     ];

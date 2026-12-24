@@ -198,7 +198,7 @@ final readonly class Bot
         if ($draft->payee_id === null) {
             $talk->wait('payee', $draft->id);
 
-            return new Reply($read.'Who was paid? Type the name of the shop or person.', $draft->bill_id !== null ? [] : [['id' => "nameless:{$draft->id}", 'title' => 'I do not know']]);
+            return new Reply($read.'Who was paid? Type the name of the shop or person.');
         }
 
         if ($draft->spent_on === null) {
@@ -272,7 +272,6 @@ final readonly class Bot
             'from' => $this->with($draft, ['paid_from' => PaidFrom::tryFrom($more)], $talk),
             'for' => $this->with($draft, ['category_id' => Category::query()->whereKey(Str::isUuid($more) ? $more : null)->when(! $this->member->may(Ability::SeeSalaries), fn ($q) => $q->where('is_private', false))->first()?->id], $talk),
             'day' => $this->with($draft, ['spent_on' => now('Asia/Kolkata')->subDays($more === '1' ? 1 : 0)->toDateString()], $talk),
-            'nameless' => $this->with($draft, ['payee_id' => Payee::named('Not known ('.lcfirst($draft->category->name ?? 'other').')')->id], $talk),
             'different' => $this->next($draft, $talk, isDifferent: true),
             'same' => $this->attach($draft, $more, $talk),
             default => $this->next($draft, $talk),
