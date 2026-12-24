@@ -13,7 +13,7 @@ test('pays back own money, and shows the slip', async ({ page }, info) => {
     await page.goto(`${home}/staff-money`);
     await isUsable(page, info);
     await page.getByRole('link', { name: /Sunil Owner/ }).click();
-    await expect(page.getByText('The company owes you')).toBeVisible();
+    await expect(page.getByText('The company owes you', { exact: true })).toBeVisible();
     await isUsable(page, info);
 
     await page.getByRole('button', { name: 'Pay back ₹350' }).click();

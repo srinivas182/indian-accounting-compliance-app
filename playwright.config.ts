@@ -19,7 +19,7 @@ export default defineConfig({
         { name: 'computer', use: { viewport: { width: 1366, height: 820 } } },
     ],
     webServer: {
-        command: `php artisan migrate:fresh --database=owner --force --seed && exec php artisan serve --port=${port}`,
+        command: `php artisan cache:clear && php artisan migrate:fresh --database=owner --force --seed && exec php artisan serve --port=${port}`,
         url: `http://127.0.0.1:${port}/up`,
         reuseExistingServer: !process.env.CI,
         timeout: 60_000,
