@@ -12,6 +12,7 @@ export { Icon, type IconName } from './icon';
 export { LinkButton } from './link-button';
 export { Empty, Message } from './message';
 export { LinkAsButton, LinkRow } from './link-row';
+export { MoneyBars } from './money-bars';
 export { Loading, StepProgress } from './progress';
 export { Select } from './select';
 export { Shell, type MenuItem } from './shell';

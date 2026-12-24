@@ -11,6 +11,7 @@ use App\Modules\Bot\Http\WhatsAppHook;
 use App\Modules\Companies\Http\ChooseCompany;
 use App\Modules\Companies\Http\SetupController;
 use App\Modules\Companies\Http\ShowCompanyHome;
+use App\Modules\Dashboard\Http\ProfitController;
 use App\Modules\EmailBills\Http\ReceiveEmail;
 use App\Modules\Expenses\Http\BillController;
 use App\Modules\Expenses\Http\CategoryController;
@@ -187,6 +188,11 @@ Route::middleware(['auth', 'company'])->prefix('c/{company}')->group(function ()
                 Route::post('/undo', 'undo')->name('bank.undo');
             });
         });
+    });
+
+    Route::middleware('may:see_profit')->controller(ProfitController::class)->prefix('profit')->group(function (): void {
+        Route::get('/', 'show')->name('profit');
+        Route::get('/download', 'download');
     });
 
     Route::post('/ask', AskController::class)->middleware('throttle:60,1');
