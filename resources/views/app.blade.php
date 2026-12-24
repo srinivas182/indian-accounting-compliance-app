@@ -10,7 +10,6 @@
     <link rel="manifest" href="/app.webmanifest">
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/icon-192.png">
-    <meta name="theme-color" content="#12141a">
 </head>
 <body>
     <x-inertia::app />

@@ -23,6 +23,7 @@ use App\Modules\Expenses\Support\DuplicateFinder;
 use App\Modules\Expenses\Support\TypedExpense;
 use App\Modules\History\History;
 use App\Modules\Months\MonthIsClosed;
+use App\Modules\Plans\PlanState;
 use App\Modules\Questions\AskQuestion;
 use App\Modules\Questions\Models\Question;
 use App\Support\Money\Rupees;
@@ -44,11 +45,18 @@ final readonly class Bot
 
     public function __construct(
         private CurrentMember $member, private Questions $questions, private CategoryGuesser $guesser, private SaveExpense $save, private CancelExpense $cancel,
-        private AddBill $addBill, private StoreDocument $store, private DuplicateFinder $duplicates, private Decide $decide, private History $history, private AskQuestion $ask,
+        private AddBill $addBill, private StoreDocument $store, private DuplicateFinder $duplicates, private Decide $decide, private History $history, private AskQuestion $ask, private PlanState $plan,
     ) {}
 
     public function answer(Incoming $in, Talk $talk): Reply
     {
+        // After a plan ended, questions are still answered. Nothing new is written.
+        $isAsking = $in->file === null && ($in->choice === null || str_starts_with($in->choice, 'ask:'));
+
+        if (! $isAsking && $this->plan->isReadOnly()) {
+            return new Reply($this->plan->why());
+        }
+
         try {
             $reply = match (true) {
                 $in->choice !== null => $this->choice($in->choice, $talk),
@@ -154,6 +162,10 @@ final readonly class Bot
     {
         if (! $this->member->may(Ability::AddExpenses)) {
             return new Reply('You can look and ask here, but not add expenses.', $this->buttons());
+        }
+
+        if ($this->plan->isReadOnly()) {
+            return new Reply($this->plan->why());
         }
 
         $draft = Expense::create([

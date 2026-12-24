@@ -13,10 +13,22 @@ use Illuminate\Support\Carbon;
 /** Finds the same bill sent before: the same file, another photo of it, or the same details typed by someone else. */
 final class DuplicateFinder
 {
+    /**
+     * Parts of one bill that was split are not duplicates of each other.
+     *
+     * @return list<string>
+     */
+    private function parts(string $selfId): array
+    {
+        $root = Expense::query()->whereKey($selfId)->value('split_from') ?? $selfId;
+
+        return array_values(Expense::query()->where('split_from', $root)->pluck('id')->push($root)->all());
+    }
+
     /** Returns the older expense, and why it looks the same. */
     public function find(?string $selfId, ?string $billId, ?string $payeeId, ?int $amountPaise, ?string $spentOn, ?string $billNumber): ?Duplicate
     {
-        $others = fn (): Builder => Expense::query()->whereNull('cancelled_at')->when($selfId, fn (Builder $q) => $q->whereKeyNot($selfId));
+        $others = fn (): Builder => Expense::query()->whereNull('cancelled_at')->when($selfId, fn (Builder $q) => $q->whereKeyNot($selfId)->whereNotIn('id', $this->parts((string) $selfId)));
         $bill = $billId === null ? null : Document::query()->find($billId);
 
         if ($bill !== null) {

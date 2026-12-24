@@ -1,6 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Button, Message, Shell, Toast, type MenuItem } from '../kit';
+import { Button, LinkAsButton, Message, Shell, Toast, type MenuItem } from '../kit';
 import { AskMe } from './ask-me';
 
 interface SharedProps {
@@ -14,6 +14,7 @@ interface SharedProps {
         role: string;
         can: string[];
         preview: boolean;
+        planNote: string | null;
         menu: MenuItem[];
     };
 }
@@ -79,6 +80,11 @@ export function Page({ title, note, action, children }: Props) {
                         action={<Button onClick={() => router.post(`/c/${shell.company.id}/people/preview/stop`)}>Stop preview</Button>}
                     >
                         Nothing can be changed while you look.
+                    </Message>
+                )}
+                {shell.planNote && !page.url.includes('/plan') && (
+                    <Message look="warn" title="Your plan" action={<LinkAsButton href={`/c/${shell.company.id}/plan`}>See plans</LinkAsButton>}>
+                        {shell.planNote}
                     </Message>
                 )}
                 {!online && (
