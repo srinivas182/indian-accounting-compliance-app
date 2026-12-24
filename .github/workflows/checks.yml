@@ -34,6 +34,7 @@ jobs:
         options: --health-cmd pg_isready --health-interval 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils tesseract-ocr
       - uses: shivammathur/setup-php@v2
         with: { php-version: '8.4', extensions: 'pdo_pgsql, intl, gd, zip', coverage: none }
       - run: psql -v ON_ERROR_STOP=1 -q -h 127.0.0.1 -U postgres -f docker/init-db.sql
@@ -73,6 +74,7 @@ jobs:
         options: --health-cmd pg_isready --health-interval 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils tesseract-ocr
       - uses: shivammathur/setup-php@v2
         with: { php-version: '8.4', extensions: 'pdo_pgsql, intl, gd, zip', coverage: none }
       - uses: pnpm/action-setup@v4

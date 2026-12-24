@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Modules\Companies\Http\ChooseCompany;
 use App\Modules\Companies\Http\SetupController;
 use App\Modules\Companies\Http\ShowCompanyHome;
+use App\Modules\Expenses\Http\BillController;
 use App\Modules\Expenses\Http\CategoryController;
 use App\Modules\Expenses\Http\ExpenseController;
 use App\Modules\History\Http\HistoryController;
@@ -77,12 +78,21 @@ Route::middleware(['auth', 'company'])->prefix('c/{company}')->group(function ()
         Route::middleware('may:add_expenses')->group(function (): void {
             Route::get('/new', 'create')->name('expenses.new');
             Route::post('/', 'store');
-            Route::get('/{id}/edit', 'edit')->whereUuid('id');
+            Route::get('/{id}/edit', 'edit')->name('expenses.edit')->whereUuid('id');
             Route::put('/{id}', 'update')->whereUuid('id');
             Route::post('/{id}/cancel', 'cancel')->name('expenses.cancel')->whereUuid('id');
             Route::post('/{id}/restore', 'restore')->name('expenses.restore')->whereUuid('id');
         });
         Route::get('/{id}', 'show')->name('expenses.show')->whereUuid('id');
+    });
+
+    Route::controller(BillController::class)->group(function (): void {
+        Route::middleware('may:add_expenses')->group(function (): void {
+            Route::get('/bills', 'inbox')->name('bills');
+            Route::post('/bills', 'store')->middleware('throttle:60,1');
+            Route::post('/expenses/{id}/bill', 'attach')->middleware('throttle:60,1')->whereUuid('id');
+        });
+        Route::get('/expenses/{id}/bill', 'file')->middleware('may:add_expenses,see_all_expenses')->whereUuid('id');
     });
 
     Route::controller(YouController::class)->prefix('you')->group(function (): void {

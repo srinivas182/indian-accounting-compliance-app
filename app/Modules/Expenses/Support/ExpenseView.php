@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Expenses\Support;
 
+use App\Modules\Expenses\Enums\ExpenseStatus;
 use App\Modules\Expenses\Models\Expense;
 
 /** The shapes the screens get. Amounts stay in paise. */
@@ -20,6 +21,7 @@ final class ExpenseView
             'amountPaise' => $expense->amount_paise,
             'status' => $expense->status->value,
             'addedBy' => $expense->adder->name,
+            'hasBill' => $expense->bill_id !== null,
         ];
     }
 
@@ -37,6 +39,7 @@ final class ExpenseView
             'reference' => $expense->reference,
             'billNumber' => $expense->bill_number,
             'noBillReason' => $expense->no_bill_reason,
+            'bill' => $expense->bill?->only('name', 'mime'),
             'addedOn' => $expense->created_at->timezone('Asia/Kolkata')->format('j M Y, g:i a'),
             'cancelled' => $expense->cancelled_at !== null,
         ];
@@ -58,6 +61,12 @@ final class ExpenseView
             'billNumber' => $expense->bill_number ?? '',
             'reference' => $expense->reference ?? '',
             'noBillReason' => $expense->no_bill_reason ?? '',
+            'isDraft' => $expense->status === ExpenseStatus::Draft,
+            'bill' => $expense->bill === null ? null : [
+                ...$expense->bill->only('name', 'mime', 'reading'),
+                'currency' => $expense->bill->billFacts()->isForeign() ? $expense->bill->billFacts()->currency : null,
+                'noGstin' => $expense->bill->reading === 'done' && $expense->bill->billFacts()->sellerGstin !== null && $expense->bill->billFacts()->buyerGstin === null,
+            ],
         ];
     }
 }

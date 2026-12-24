@@ -13,20 +13,23 @@ use App\Modules\Expenses\Models\Category;
 use App\Modules\Expenses\Models\Expense;
 use App\Modules\Expenses\Models\Payee;
 use App\Modules\Expenses\Support\CategoryGuesser;
+use App\Modules\Expenses\Support\DuplicateFinder;
 use App\Modules\Expenses\Support\ExpenseView;
 use App\Modules\Expenses\Support\TypedExpense;
 use App\Modules\History\History;
 use App\Support\Company\CompanyContext;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
 final readonly class ExpenseController
 {
-    public function __construct(private CurrentMember $member, private ExpenseView $view, private CompanyContext $context) {}
+    public function __construct(private CurrentMember $member, private ExpenseView $view, private CompanyContext $context, private DuplicateFinder $duplicates) {}
 
     public function index(Request $request): Response
     {
@@ -48,7 +51,7 @@ final readonly class ExpenseController
             'search' => $search,
             'totalPaise' => (int) (clone $query)->where('status', ExpenseStatus::Approved)->sum('amount_paise'),
             'expenses' => $query->with('payee', 'category', 'adder')->orderByDesc('spent_on')->orderByDesc('created_at')->limit(500)->get()->map($this->view->line(...))->all(),
-            'drafts' => Expense::query()->visible()->where('status', ExpenseStatus::Draft)->whereNull('cancelled_at')->count(),
+            'drafts' => $this->drafts()->count(),
         ]);
     }
 
@@ -74,20 +77,24 @@ final readonly class ExpenseController
                 'billNumber' => '',
                 'reference' => '',
                 'noBillReason' => '',
+                'isDraft' => false,
+                'bill' => null,
             ],
         ]);
     }
 
     public function store(Request $request, SaveExpense $save): RedirectResponse
     {
-        $expense = $save->handle(new Expense, $this->details($request));
+        $details = $this->details($request);
+        $this->stopDuplicate($request, null, $details);
+        $expense = $save->handle(new Expense, $details);
 
         return to_route('expenses.show', [$this->context->requireCompanyId(), $expense->id])->with('done', 'Expense saved.')->with('undo', route('expenses.cancel', [$this->context->requireCompanyId(), $expense->id]));
     }
 
     public function show(string $company, string $id): Response
     {
-        $expense = Expense::query()->visible()->with('payee', 'category', 'adder')->findOrFail($id);
+        $expense = Expense::query()->visible()->with('payee', 'category', 'adder', 'bill')->findOrFail($id);
 
         return Inertia::render('expenses/show', ['expense' => $this->view->full($expense), 'canEdit' => $this->mayEdit($expense)]);
     }
@@ -101,9 +108,16 @@ final readonly class ExpenseController
 
     public function update(Request $request, string $company, string $id, SaveExpense $save): RedirectResponse
     {
-        $expense = $save->handle($this->editable($id), $this->details($request));
+        $expense = $this->editable($id);
+        $wasDraft = $expense->status === ExpenseStatus::Draft;
+        $details = $this->details($request);
+        $this->stopDuplicate($request, $expense, $details);
+        $save->handle($expense, $details);
+        $next = $wasDraft ? $this->drafts()->oldest()->first() : null;
 
-        return to_route('expenses.show', [$company, $expense->id])->with('done', 'Saved.');
+        return $next !== null
+            ? to_route('expenses.edit', [$company, $next->id])->with('done', 'Saved. Here is the next bill.')
+            : to_route('expenses.show', [$company, $expense->id])->with('done', 'Saved.');
     }
 
     /** Cancelled, never deleted. It can come back. */
@@ -125,6 +139,32 @@ final readonly class ExpenseController
         return to_route('expenses.show', [$company, $id])->with('done', 'The expense is back.');
     }
 
+    /** @return Builder<Expense> */
+    private function drafts(): Builder
+    {
+        return Expense::query()->visible()->where('status', ExpenseStatus::Draft)->whereNull('cancelled_at');
+    }
+
+    /**
+     * The person sees why, and can still save it as a different bill.
+     *
+     * @param  array<string, mixed>  $details
+     */
+    private function stopDuplicate(Request $request, ?Expense $expense, array $details): void
+    {
+        if ($request->boolean('is_different')) {
+            return;
+        }
+
+        $payee = Payee::query()->where('match_name', Payee::matchName((string) $details['payee']))->first();
+        $duplicate = $this->duplicates->find($expense?->id, $expense?->bill_id, $payee?->id, (int) $details['amount_paise'], (string) $details['spent_on'], $details['bill_number'] ?? null);
+
+        // Another person's expense stays private: only the reason is shown.
+        if ($duplicate !== null) {
+            throw ValidationException::withMessages(['duplicate' => $duplicate->why]);
+        }
+    }
+
     private function mayEdit(Expense $expense): bool
     {
         return $this->member->may(Ability::AddExpenses) && ($this->member->may(Ability::SeeAllExpenses) || $expense->added_by === $this->member->userId());
@@ -132,7 +172,7 @@ final readonly class ExpenseController
 
     private function editable(string $id): Expense
     {
-        $expense = Expense::query()->visible()->with('payee', 'category')->findOrFail($id);
+        $expense = Expense::query()->visible()->with('payee', 'category', 'bill')->findOrFail($id);
         abort_unless($this->mayEdit($expense), 403);
 
         return $expense;

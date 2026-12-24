@@ -1,9 +1,10 @@
 import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { Page, useCompany } from '../../app/page';
-import { Button, Empty, Field, LinkAsButton, Table, Tag, type Column } from '../../kit';
+import { Button, Empty, Field, LinkAsButton, Message, Table, Tag, type Column } from '../../kit';
 import { rupees } from '../../lib/money';
-import { statusWords, type ExpenseLine } from './types';
+import { AddBills } from './add-bills';
+import { lineStatus, type ExpenseLine } from './types';
 
 interface Props {
     month: string;
@@ -16,13 +17,14 @@ interface Props {
     drafts: number;
 }
 
-export default function Expenses({ monthName, before, after, search, totalPaise, expenses }: Props) {
+export default function Expenses({ monthName, before, after, search, totalPaise, expenses, drafts }: Props) {
     const company = useCompany();
     const [text, setText] = useState(search);
     const add = company.may('add_expenses') && (
-        <LinkAsButton look="main" href={company.url('/expenses/new')}>
-            Add an expense
-        </LinkAsButton>
+        <div className="flex flex-wrap gap-2">
+            <LinkAsButton href={company.url('/expenses/new')}>No bill? Type it</LinkAsButton>
+            <AddBills />
+        </div>
     );
 
     const columns: Column<ExpenseLine>[] = [
@@ -39,12 +41,17 @@ export default function Expenses({ monthName, before, after, search, totalPaise,
         { key: 'date', title: 'Date', show: (row) => row.spentOn },
         { key: 'category', title: 'For', show: (row) => row.category },
         ...(company.may('see_all_expenses') ? [{ key: 'by', title: 'Added by', show: (row: ExpenseLine) => row.addedBy }] : []),
-        { key: 'status', title: 'Status', show: (row) => <Tag look={statusWords[row.status].look}>{statusWords[row.status].words}</Tag> },
+        { key: 'status', title: 'Status', show: (row) => <Tag look={lineStatus(row).look}>{lineStatus(row).words}</Tag> },
         { key: 'amount', title: 'Amount', number: true, show: (row) => rupees(row.amountPaise ?? 0) },
     ];
 
     return (
         <Page title="Money out" note={search ? `Results for “${search}”` : `${rupees(totalPaise)} in ${monthName}`} action={add}>
+            {drafts > 0 && (
+                <Message look="warn" title={drafts === 1 ? '1 bill is not finished' : `${drafts} bills are not finished`} action={<LinkAsButton href={company.url('/bills')}>Finish them</LinkAsButton>}>
+                    They are not counted until you check them.
+                </Message>
+            )}
             <div className="flex flex-wrap items-end justify-between gap-3">
                 <nav aria-label="Month" className="flex gap-2">
                     <LinkAsButton href={company.url(`/expenses?month=${before}`)}>Month before</LinkAsButton>
