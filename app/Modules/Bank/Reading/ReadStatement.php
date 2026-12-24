@@ -8,10 +8,10 @@ namespace App\Modules\Bank\Reading;
 final readonly class ReadStatement
 {
     /**
-     * @param  list<StatementRow>  $rows oldest first
-     * @param  list<string>  $problems in plain words
+     * @param  list<StatementRow>  $rows  oldest first
+     * @param  list<string>  $problems  in plain words
      * @param  array<string, int|null>  $columns
-     * @param  list<list<string>>  $sample the first rows of the file, for choosing the columns by hand
+     * @param  list<list<string>>  $sample  the first rows of the file, for choosing the columns by hand
      */
     public function __construct(public array $rows, public array $problems, public array $columns, public array $sample, public ?bool $balances) {}
 

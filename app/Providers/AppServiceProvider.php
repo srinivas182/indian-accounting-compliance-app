@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Modules\Bank\Listeners\MatchNewEntry;
 use App\Modules\Companies\Support\CurrentMember;
 use App\Modules\Documents\Reading\BillReader;
 use App\Modules\Documents\Reading\HelpedBillReader;
@@ -46,6 +47,7 @@ final class AppServiceProvider extends ServiceProvider
         ));
 
         Event::listen(ExpenseSettled::class, KeepVoucherRight::class);
+        Event::listen(ExpenseSettled::class, MatchNewEntry::class);
 
         // Every background job starts with no company and must choose its own.
         Event::listen(function (JobProcessing $event): void {

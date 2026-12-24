@@ -87,7 +87,7 @@ final class StatementReader
             $cells = [];
 
             foreach ($row->getCellIterator('A', min($sheet->getHighestColumn(), 'Z')) as $cell) {
-                $cells[] = $cell === null ? '' : $this->text($cell);
+                $cells[] = $this->text($cell);
             }
 
             $table[] = $cells;

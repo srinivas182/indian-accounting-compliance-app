@@ -41,7 +41,7 @@ final class LineSorter
         ['/\b(loan\s*disb|disbursal|disbursement)\b/i', Means::Loan],
     ];
 
-    /** @var array<string, string> code => id */
+    /** @var array<string, string|null> code => id */
     private array $ids = [];
 
     public function __construct(private readonly CategoryGuesser $guesser) {}
@@ -72,7 +72,8 @@ final class LineSorter
 
         // A shop the company paid before, or a word that names a category.
         $payee = $line->party === null ? null : Payee::query()->whereNotNull('category_id')->where('match_name', Payee::matchName($line->party))->first();
-        $categoryId = $payee->category_id ?? ($code = $this->guesser->code($line->words)) === null ? $payee?->category_id : $this->id($code);
+        $code = $payee === null ? $this->guesser->code($line->words) : null;
+        $categoryId = $payee->category_id ?? ($code === null ? null : $this->id($code));
 
         if ($categoryId !== null) {
             $kind = Category::query()->whereKey($categoryId)->value('kind');
@@ -99,6 +100,6 @@ final class LineSorter
 
     private function id(string $code): ?string
     {
-        return $this->ids[$code] ??= (string) Category::query()->where('code', $code)->value('id') ?: null;
+        return $this->ids[$code] ??= Category::query()->where('code', $code)->first()?->id;
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\StaffMoney\Actions;
 
+use App\Modules\Bank\Models\BankLine;
 use App\Modules\History\History;
 use App\Modules\Identity\Models\User;
 use App\Modules\StaffMoney\Balance;
@@ -44,6 +45,12 @@ final readonly class PayBack
                 ? min($balance->advanceLeftPaise, $balance->owedPaise)
                 : -min($paidPaise, -$balance->advanceLeftPaise);
             $total = $paidPaise + $fromAdvance;
+            $ids = array_map(fn (array $o): string => $o['expense']->id, $balance->open);
+
+            // The company's bank shows the same payment. Someone must look first, so nobody is paid twice.
+            if (BankLine::query()->open()->whereIn('maybe->id', $ids)->exists()) {
+                throw new DomainException('One of these expenses may have been paid by the company already. Answer it under Bank and cards first.');
+            }
 
             if ($paidPaise === 0 && $total === 0) {
                 throw new DomainException('Enter the amount you paid.');
