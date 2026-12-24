@@ -46,11 +46,11 @@ const day = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-
 export default function CompanyHome({ setup, risks, profit, toGet, toPay, mine }: Props) {
     const company = useCompany();
     const mayAdd = company.may('add_expenses');
-    const isNew = profit === null && risks.length === 0;
+    const isNew = profit === null && (setup !== null || risks.length === 0);
 
     return (
         <Page
-            title={`Hello, ${company.person.split(' ')[0]}`}
+            title={`${isNew ? 'Welcome' : 'Hello'}, ${company.person.split(' ')[0]}`}
             note={profit ? 'This is how your business is doing.' : setup ? 'Your company is ready. Do one thing next.' : company.name}
             action={
                 mayAdd &&
@@ -107,7 +107,7 @@ export default function CompanyHome({ setup, risks, profit, toGet, toPay, mine }
                 </section>
             )}
 
-            {!mine && !isNew && <Risks risks={risks} />}
+            {!mine && (profit !== null || risks.length > 0) && <Risks risks={risks} />}
 
             {profit && (
                 <div className="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">
