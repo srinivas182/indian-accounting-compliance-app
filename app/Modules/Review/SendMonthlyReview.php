@@ -9,6 +9,7 @@ use App\Modules\Companies\Enums\Role;
 use App\Modules\Companies\Models\Company;
 use App\Modules\Companies\Models\Membership;
 use App\Modules\Companies\Support\CurrentMember;
+use App\Modules\Dashboard\Books;
 use App\Support\Company\CompanyContext;
 use App\Support\Messages\Message;
 use App\Support\Messages\Messenger;
@@ -23,9 +24,10 @@ final class SendMonthlyReview implements ShouldQueue
 
     public function __construct(public readonly string $companyId) {}
 
-    public function handle(CompanyContext $context, CurrentMember $member, FinancialIq $iq, Suggestions $suggestions, Messenger $messenger): void
+    public function handle(CompanyContext $context, CurrentMember $member, FinancialIq $iq, Suggestions $suggestions, Messenger $messenger, Books $books): void
     {
-        $context->run($this->companyId, function () use ($member, $iq, $suggestions, $messenger): void {
+        $context->run($this->companyId, function () use ($books, $member, $iq, $suggestions, $messenger): void {
+            $books->forget();
             $month = CarbonImmutable::parse(now('Asia/Kolkata')->format('Y-m-01'))->subMonth();
             $company = Company::query()->findOrFail($this->companyId)->name;
 

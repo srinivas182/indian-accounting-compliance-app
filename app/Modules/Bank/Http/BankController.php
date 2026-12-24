@@ -6,15 +6,14 @@ namespace App\Modules\Bank\Http;
 
 use App\Modules\Bank\Actions\AddStatement;
 use App\Modules\Bank\Actions\RemoveStatement;
+use App\Modules\Bank\Jobs\AddLargeStatement;
 use App\Modules\Bank\LineView;
 use App\Modules\Bank\Models\BankLine;
 use App\Modules\Bank\Models\MoneyAccount;
 use App\Modules\Bank\Models\Statement;
-use App\Modules\Bank\Reading\ReadStatement;
-use App\Modules\Bank\Reading\StatementReader;
+use App\Modules\Bank\Reading\StatementFile;
 use App\Modules\Bank\Reading\StatementRow;
 use App\Modules\Documents\Actions\StoreDocument;
-use App\Modules\Documents\Models\Document;
 use App\Modules\Expenses\Models\Category;
 use App\Modules\History\History;
 use App\Support\Company\CompanyContext;
@@ -24,7 +23,6 @@ use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -34,7 +32,10 @@ use RuntimeException;
 
 final readonly class BankController
 {
-    public function __construct(private CompanyContext $context, private StatementReader $reader, private LineView $view) {}
+    /** More than this is sorted in the background. */
+    private const MANY_LINES = 300;
+
+    public function __construct(private CompanyContext $context, private StatementFile $file, private LineView $view) {}
 
     public function index(Request $request): Response
     {
@@ -56,6 +57,7 @@ final readonly class BankController
 
                 return ['id' => $a->id, 'name' => $a->name, 'kind' => $a->kind, 'last4' => $a->last4, 'upTo' => $last?->to_day?->format('j M Y'), 'balancePaise' => $last?->closing_paise, 'adds' => $last?->balances];
             })->all(),
+            'adding' => Statement::query()->with('account')->where('status', 'adding')->get()->map(fn (Statement $s): string => $s->account->name)->all(),
             'cardMissing' => $this->cardMissing(),
             'account' => $accountId,
             'show' => $show,
@@ -113,7 +115,7 @@ final readonly class BankController
     public function check(string $company, string $id): Response
     {
         $statement = Statement::query()->with('account', 'document')->where('status', 'checking')->findOrFail($id);
-        $read = $this->read($statement);
+        $read = $this->file->read($statement);
         $sum = fn (int $sign): int => array_sum(array_map(fn (StatementRow $r): int => $r->amountPaise * $sign > 0 ? abs($r->amountPaise) : 0, $read->rows));
         $previous = $this->previous($statement);
         $problems = $read->problems;
@@ -155,7 +157,7 @@ final readonly class BankController
     {
         $data = $request->validate(['closing_paise' => ['nullable', 'integer', 'between:-1000000000000,1000000000000'], 'anyway' => ['boolean']]);
         $statement = Statement::query()->with('account', 'document')->findOrFail($id);
-        $read = $this->read($statement);
+        $read = $this->file->read($statement);
         $closing = $data['closing_paise'] ?? null;
         $previous = $this->previous($statement);
 
@@ -166,6 +168,13 @@ final readonly class BankController
             if ($expected !== $closing) {
                 throw ValidationException::withMessages(['closing_paise' => 'With these lines it should be '.Rupees::format(abs($expected)).'. The difference is '.Rupees::format(abs($expected - $closing)).'. A line may be missing.']);
             }
+        }
+
+        if (count($read->rows) > self::MANY_LINES && $statement->status === 'checking') {
+            $statement->update(['status' => 'adding']);
+            AddLargeStatement::dispatch($company, $id, (string) $this->context->userId(), $closing)->afterCommit();
+
+            return to_route('bank', $company)->with('done', 'We are sorting '.count($read->rows).' lines. You can go on with other work.');
         }
 
         try {
@@ -194,17 +203,5 @@ final readonly class BankController
     private function previous(Statement $statement): ?Statement
     {
         return Statement::query()->where('account_id', $statement->account_id)->where('status', 'added')->orderByDesc('to_day')->first();
-    }
-
-    private function read(Statement $statement): ReadStatement
-    {
-        $file = tempnam(sys_get_temp_dir(), 'bank').'.'.pathinfo($statement->document->path, PATHINFO_EXTENSION);
-        file_put_contents($file, Storage::disk(Document::disk())->get($statement->document->path));
-
-        try {
-            return $this->reader->read($file, $statement->account->isCard(), $statement->account->columns);
-        } finally {
-            @unlink($file);
-        }
     }
 }

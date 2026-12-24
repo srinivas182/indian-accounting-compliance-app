@@ -23,7 +23,7 @@ final readonly class AddStatement
         $new = DB::transaction(function () use ($statement, $read, $closingPaise): array {
             $statement = Statement::query()->lockForUpdate()->findOrFail($statement->id);
 
-            if ($statement->status !== 'checking' || ! $read->isReadable()) {
+            if ($statement->status === 'added' || ! $read->isReadable()) {
                 throw new DomainException('This file was added already.');
             }
 
