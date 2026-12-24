@@ -70,7 +70,7 @@ it('puts every entry and file of the month in one pack', function (): void {
     [$names, $sheets, $pack] = ($this->pack)();
     expect($names)->toHaveCount(5)->toContain('2 Invoices/Invoice-INV-26-27-0001.pdf', '3 Bills/2026-12-24 City Computers A 2400.pdf', '3 Bills/2026-12-24 City Computers A 2400 (2).pdf', '4 Vouchers/V-26-27-0001 Raju.pdf')
         ->and($pack->files)->toBe(4)->and($pack->fileName())->toBe('2026-12-pack-INCOMPLETE.zip');
-    $out = collect($sheets['Money out'])->skip(1)->keyBy(5); // By amount
+    $out = collect($sheets['Money out'])->skip(1)->keyBy(fn (array $r): string => (string) $r[5]); // By amount
     expect($out)->toHaveCount(4)->and($out[350][1])->toBe('=Raju')->and($out[350][15])->toBe('Voucher V/26-27/0001')->and($out[10][15])->toBe('MISSING')
         ->and($out['2400.5'][17])->toBeIn($names)->and($out['2400.1'][17])->toBeIn($names)->not->toBe($out['2400.5'][17]);
     expect($sheets['Invoices'][1][12])->toEqual(118_000)->and($sheets['GST summary'][1][7])->toEqual(18_000)->and($sheets['Money in'][1][4])->toEqual(10_000);
