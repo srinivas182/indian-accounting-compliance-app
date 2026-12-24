@@ -176,7 +176,7 @@ it('answers each person only with what they may see', function (Role $role, stri
 
 it('answers on the website too, and never during a preview', function (): void {
     $url = "{$this->office->url}/ask";
-    $this->actingAs($this->office->owner)->postJson($url, ['text' => 'hi'])->assertOk()->assertJsonPath('choices.0.title', 'What do we have to pay?');
+    $this->actingAs($this->office->owner)->postJson($url, ['text' => 'hi'])->assertOk()->assertJsonPath('choices.0.title', 'Did we make a profit?');
     $draft = $this->postJson($url, ['text' => '350 to Raju for auto'])->json();
     $this->postJson($url, ['choice' => $draft['choices'][0]['id']])->assertOk()->assertJsonPath('choices.1.title', 'Wrong, undo');
     expect(($this->only)()->came_from)->toBe('website');

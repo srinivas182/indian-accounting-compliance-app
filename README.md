@@ -13,6 +13,7 @@ You need PHP 8.3 or newer, Composer, Node 22, pnpm and Docker.
 docker compose up -d
 composer setup
 php artisan db:seed --database=pgsql   # optional sample people
+php artisan db:seed SampleBooksSeeder --database=pgsql   # optional: six made-up months
 composer dev
 ```
 

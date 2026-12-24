@@ -10,6 +10,7 @@ use App\Modules\Bank\Models\MoneyAccount;
 use App\Modules\Bank\Models\Statement;
 use App\Modules\Companies\Enums\Ability;
 use App\Modules\Companies\Support\CurrentMember;
+use App\Modules\Dashboard\Profit;
 use App\Modules\Expenses\Enums\ExpenseStatus;
 use App\Modules\Expenses\Enums\PaidFrom;
 use App\Modules\Expenses\Models\Category;
@@ -17,9 +18,11 @@ use App\Modules\Expenses\Models\Expense;
 use App\Modules\Expenses\Models\Payee;
 use App\Modules\Expenses\Support\CategoryGuesser;
 use App\Modules\Invoices\Models\Invoice;
+use App\Modules\Invoices\Support\Receivables;
 use App\Modules\StaffMoney\Balance;
 use App\Support\Money\Money;
 use App\Support\Money\Rupees;
+use Carbon\CarbonImmutable;
 
 /**
  * Answers questions about money. Fixed rules find the subject, and the database gives the number.
@@ -36,10 +39,11 @@ final readonly class Questions
         'missing' => ['/\b(missing|not matched|unmatched|need(s)? (a )?bill|without (a )?bill|to fix)\b/i', [Ability::MatchBank], 'What is missing?'],
         'balance' => ['/\b(bank|balance|cash in hand|how much (money )?do we have)\b/i', [Ability::SeeProfit], 'How much is in the bank?'],
         'billed' => ['/\b(invoiced?|billed|sales?|turnover)\b/i', [Ability::SeeInvoices], 'How much did we invoice this month?'],
+        'profit' => ['/\b(profits?|loss|earn(ed|ing)?s?|doing)\b/i', [Ability::SeeProfit], 'Did we make a profit?'],
         'spent' => ['/\b(spen[dt]\w*|expenses?|pay|paid|costs?|money out|go(es|ne)?|how much)\b/i', [Ability::AddExpenses, Ability::SeeAllExpenses], 'How much did we spend this month?'],
     ];
 
-    public function __construct(private CurrentMember $member, private Approvers $approvers, private CategoryGuesser $guesser) {}
+    public function __construct(private CurrentMember $member, private Approvers $approvers, private CategoryGuesser $guesser, private Profit $profit) {}
 
     /** The subject of a question, or null. */
     public function subject(string $text): ?string
@@ -71,7 +75,7 @@ final readonly class Questions
     /** @return list<array{id: string, title: string, subject: string}> questions this person can ask */
     public function examples(int $most = 4): array
     {
-        $order = ['to_pay', 'to_get', 'missing', 'my_money', 'spent', 'approvals', 'balance'];
+        $order = ['profit', 'to_get', 'to_pay', 'missing', 'my_money', 'spent', 'approvals', 'balance'];
         $can = array_values(array_filter($order, $this->mayAsk(...)));
 
         return array_map(fn (string $s): array => ['id' => "ask:{$s}", 'title' => self::SUBJECTS[$s][2], 'subject' => $s], array_slice($can, 0, $most));
@@ -91,6 +95,7 @@ final readonly class Questions
             'missing' => $this->missing(),
             'balance' => $this->balance(),
             'billed' => $this->billed(Period::in($text)),
+            'profit' => $this->profit(Period::in($text)),
             default => $this->spent($text, Period::in($text)),
         };
     }
@@ -133,17 +138,10 @@ final readonly class Questions
 
     private function toGet(): Reply
     {
-        $rows = [];
-        $today = now('Asia/Kolkata');
-
-        foreach (Invoice::query()->final()->where('kind', 'invoice')->with('customer')->orderBy('due_on')->get() as $invoice) {
-            $left = $invoice->leftToPay();
-
-            if ($left > 0) {
-                $late = $invoice->due_on !== null && $invoice->due_on->toDateString() < $today->toDateString() ? ', '.(int) $invoice->due_on->diffInDays($today->toDateString()).' days late' : '';
-                $rows[] = [$invoice->customer->name, Money::share($left, $invoice->inr_rate_micros, 1_000_000), $late.($invoice->currency === 'INR' ? '' : ' ('.Money::format($left, $invoice->currency).')')];
-            }
-        }
+        $rows = array_map(fn (array $o): array => [
+            $o['invoice']->customer->name, $o['leftPaise'],
+            ($o['lateDays'] > 0 ? ", {$o['lateDays']} days late" : '').($o['invoice']->currency === 'INR' ? '' : ' ('.Money::format($o['left'], $o['invoice']->currency).')'),
+        ], Receivables::open());
 
         return $this->list($rows, 'No customer owes you anything.', 'to come', '/invoices', 'See invoices');
     }
@@ -185,6 +183,15 @@ final readonly class Questions
         $sum = (int) Invoice::query()->final()->whereBetween('dated', $when->days())->selectRaw("coalesce(sum(case kind when 'credit_note' then -total_inr_paise else total_inr_paise end), 0) as sum")->toBase()->value('sum');
 
         return new Reply('You invoiced '.Rupees::format($sum)." {$when->name}, with GST.", url: $this->url('/invoices'), urlLabel: 'See invoices');
+    }
+
+    private function profit(Period $when): Reply
+    {
+        [$from, $to] = array_map(CarbonImmutable::parse(...), $when->days());
+        $result = $this->profit->of($from, $to);
+        $word = $result['profit'] < 0 ? 'Estimated loss' : 'Estimated profit';
+
+        return new Reply("{$word} {$when->name}: ".Rupees::format(abs($result['profit'])).".\n\nInvoiced: ".Rupees::format($result['income'])."\nCosts: ".Rupees::format($result['cost']), url: $this->url('/profit?period='.$when->month()), urlLabel: 'See how it was made');
     }
 
     /** In total, for one category, or for one shop, whichever the question names. */

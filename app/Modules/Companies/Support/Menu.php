@@ -27,6 +27,7 @@ final readonly class Menu
             ['label' => 'Money in', 'path' => '/invoices', 'icon' => 'in', 'needs' => [Ability::SeeInvoices]],
             ['label' => 'Bank and cards', 'path' => '/bank', 'icon' => 'bank', 'needs' => [Ability::SeeBank], 'count' => $membership->may(Ability::MatchBank) ? BankLine::query()->open()->count() : 0],
             ['label' => $membership->may(Ability::PayPeople) ? 'Staff money' : 'My money', 'path' => '/staff-money', 'icon' => 'wallet', 'needs' => [Ability::AddExpenses]],
+            ['label' => 'Profit', 'path' => '/profit', 'icon' => 'chart', 'needs' => [Ability::SeeProfit]],
             ['label' => 'Salaries', 'path' => '/salaries', 'icon' => 'lock', 'needs' => [Ability::SeeSalaries]],
             ['label' => 'People', 'path' => '/people', 'icon' => 'people', 'needs' => [Ability::ManagePeople]],
             ['label' => 'Settings', 'path' => '/settings', 'icon' => 'settings', 'needs' => [Ability::ManageCompany]],
