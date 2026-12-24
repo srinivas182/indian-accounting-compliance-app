@@ -14,6 +14,7 @@ use App\Modules\History\History;
 use App\Modules\Invoices\Actions\RecordReceipt;
 use App\Modules\Invoices\Models\Invoice;
 use App\Modules\Invoices\Models\Receipt;
+use App\Modules\StaffMoney\Models\Advance;
 use App\Modules\StaffMoney\Models\PaybackItem;
 use App\Support\Money\Money;
 use DomainException;
@@ -46,6 +47,7 @@ final readonly class LinkLine
                 'Invoice' => $this->invoice($line, $ids[0], $by, $tdsPaise),
                 'Receipt' => $this->simple($line, 'Receipt', $ids[0], $by, Means::Sale),
                 'Payback', 'Advance' => $this->simple($line, $type, $ids[0], $by, Means::Staff),
+                'Cash' => $this->cash($line, $ids[0], $by),
                 'BankLine' => $this->transfer($line, $ids[0], $by),
                 'Refund' => $this->refund($line, $ids[0], $by),
                 default => throw new DomainException('Choose what this belongs to.'),
@@ -79,6 +81,10 @@ final readonly class LinkLine
 
                 if ($match->subject_type === 'Receipt' && $match->was_paid_from === self::MADE_HERE) {
                     Receipt::query()->whereKey($match->subject_id)->update(['cancelled_at' => now()]);
+                }
+
+                if ($match->subject_type === 'Advance' && $match->was_paid_from === self::MADE_HERE) {
+                    Advance::query()->whereKey($match->subject_id)->update(['cancelled_at' => now()]);
                 }
 
                 if ($match->subject_type === 'BankLine') {
@@ -144,6 +150,18 @@ final readonly class LinkLine
 
         $this->match($line, $type, $id, $line->size(), $by);
         $line->fill(['means' => $means, 'category_id' => null]);
+    }
+
+    /** Cash from the bank that a person now holds, such as the office cash box. */
+    private function cash(BankLine $line, string $userId, ?string $by): void
+    {
+        if ($line->isIn()) {
+            throw new DomainException('Only money that went out can be given to a person.');
+        }
+
+        $advance = Advance::create(['user_id' => $userId, 'amount_paise' => $line->size(), 'dated' => $line->dated->toDateString(), 'paid_how' => 'cash', 'reference' => $line->reference === null ? null : mb_substr($line->reference, 0, 60), 'recorded_by' => $by]);
+        $this->match($line, 'Advance', $advance->id, $line->size(), $by, self::MADE_HERE);
+        $line->fill(['means' => Means::Staff, 'category_id' => null]);
     }
 
     private function transfer(BankLine $line, string $id, ?string $by): void

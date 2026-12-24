@@ -23,7 +23,7 @@ interface Props {
     problems: string[];
     canMake: boolean;
     today: string;
-    receipts: { id: string; dated: string; receivedPaise: number; tdsPaise: number; chargesPaise: number; exchangePaise: number; settles: string; reference: string | null; cancelled: boolean }[];
+    receipts: { id: string; dated: string; receivedPaise: number; tdsPaise: number; chargesPaise: number; exchangePaise: number; settles: string; reference: string | null; cancelled: boolean; hasFira: boolean }[];
     noteList: InvoiceLineView[];
 }
 
@@ -132,6 +132,7 @@ export default function ShowInvoice({ invoice, paper, problems, canMake, today, 
                                     />
                                 ))}
                             </ul>
+                            {invoice.currency !== 'INR' && receipts.filter((receipt) => !receipt.cancelled).map((receipt) => <ForeignDetails key={receipt.id} receipt={receipt} mayChange={mayChange} />)}
                         </Card>
                     )}
                     {(noteList.length > 0 || invoice.againstId) && (
@@ -150,6 +151,62 @@ export default function ShowInvoice({ invoice, paper, problems, canMake, today, 
             {panel === 'receive' && <ReceivePanel url={url} invoice={invoice} today={today} onClose={close} />}
             {panel === 'note' && <NotePanel url={url} onClose={close} />}
         </Page>
+    );
+}
+
+/** Bank charges and the bank's certificate (FIRA) for money from abroad. */
+function ForeignDetails({ receipt, mayChange }: { receipt: Props['receipts'][number]; mayChange: boolean }) {
+    const company = useCompany();
+    const base = company.url(`/invoices/receipts/${receipt.id}`);
+    const charges = useForm<{ charges_paise: number | null }>({ charges_paise: receipt.chargesPaise || null });
+    const file = useForm<{ file: File | null }>({ file: null });
+
+    return (
+        <div className="mt-3 space-y-4 border-t border-line pt-4">
+            <p className="font-semibold">Payment of {receipt.dated}</p>
+            {receipt.hasFira ? (
+                <a href={`${base}/fira`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-semibold text-brand-dark underline underline-offset-4">
+                    See the bank certificate (FIRA)<span className="sr-only"> in a new tab</span>
+                </a>
+            ) : (
+                <Message look="warn" title="The bank certificate is missing">
+                    Ask your bank for the FIRA or FIRC. Your CA needs it to show that this is an export.
+                </Message>
+            )}
+            {mayChange && (
+                <>
+                    <label className="inline-flex min-h-11 cursor-pointer items-center rounded-[10px] border border-edge px-4 font-semibold hover:bg-soft has-focus-visible:outline-3 has-focus-visible:outline-focus">
+                        <input
+                            type="file"
+                            accept="image/jpeg,image/png,application/pdf"
+                            className="sr-only"
+                            onChange={(event) => {
+                                const chosen = event.target.files?.[0];
+                                if (!chosen) return;
+                                file.transform(() => ({ file: chosen }));
+                                file.post(`${base}/fira`, { forceFormData: true, preserveScroll: true });
+                            }}
+                        />
+                        {file.processing ? 'Sending' : receipt.hasFira ? 'Change the certificate' : 'Add the certificate'}
+                    </label>
+                    <p role="alert" className="font-semibold text-bad empty:hidden">
+                        {file.errors.file}
+                    </p>
+                    <form
+                        className="flex flex-wrap items-end gap-2"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            charges.post(`${base}/charges`, { preserveScroll: true });
+                        }}
+                    >
+                        <AmountField label="Bank charges in it" paise={charges.data.charges_paise} onPaise={(paise) => charges.setData('charges_paise', paise)} error={charges.errors.charges_paise} />
+                        <Button type="submit" className="min-h-12">
+                            Save
+                        </Button>
+                    </form>
+                </>
+            )}
+        </div>
     );
 }
 

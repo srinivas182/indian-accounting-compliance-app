@@ -25,6 +25,11 @@ export default function Approvals({ waiting }: { waiting: (ExpenseFull & { comme
                                     ['Bill', expense.hasBill ? 'Added' : (expense.noBillReason ?? 'Not added yet')],
                                 ]}
                             />
+                            {expense.warnings.map((warning) => (
+                                <Message key={warning} look="bad" title="Check this first">
+                                    {warning}
+                                </Message>
+                            ))}
                             {expense.cashWarning && <CashWarning />}
                             <Comments comments={expense.comments} />
                             <Decide url={company.url(`/expenses/${expense.id}/decide`)} amount={rupees(expense.amountPaise ?? 0)} />

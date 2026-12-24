@@ -34,6 +34,7 @@ final readonly class FillFromBill
             // An amount in dollars is not an amount in rupees.
             $draft->amount_paise ??= $facts->isForeign() ? null : $facts->totalPaise;
             $draft->gst_paise ??= $facts->gstPaise !== null && $facts->gstPaise < ($draft->amount_paise ?? 0) ? $facts->gstPaise : null;
+            $draft->due_on ??= $facts->dueOn === null ? null : Carbon::parse($facts->dueOn);
             $draft->bill_number ??= $facts->number;
             $draft->save();
         }

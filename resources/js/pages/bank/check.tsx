@@ -1,12 +1,13 @@
 import { router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { Page, useCompany } from '../../app/page';
-import { Button, Card, Facts, LinkAsButton, Message, Row, Select } from '../../kit';
+import { AmountField, Button, Card, Facts, LinkAsButton, Message, Row, Select } from '../../kit';
 import { rupees } from '../../lib/money';
 
 interface Props {
     statement: { id: string; account: string; file: string };
     readable: boolean;
+    isCard: boolean;
     problems: string[];
     balances: boolean | null;
     summary: { from: string; to: string; lines: number; inPaise: number; outPaise: number; openingPaise: number | null; closingPaise: number | null } | null;
@@ -14,10 +15,17 @@ interface Props {
     sample: string[][];
 }
 
-export default function CheckStatement({ statement, readable, problems, balances, summary, first, sample }: Props) {
+export default function CheckStatement({ statement, readable, isCard, problems, balances, summary, first, sample }: Props) {
     const company = useCompany();
     const url = company.url(`/bank/statements/${statement.id}`);
-    const add = useForm({});
+    const add = useForm<{ closing_paise: number | null; anyway: boolean }>({ closing_paise: null, anyway: false });
+    const differs = add.errors.closing_paise;
+
+    function save(anyway: boolean) {
+        // What is owed on a card is money the company does not have.
+        add.transform((data) => ({ closing_paise: data.closing_paise === null ? null : isCard ? -data.closing_paise : data.closing_paise, anyway }));
+        add.post(`${url}/add`);
+    }
 
     return (
         <Page title={readable ? 'Is this right?' : 'We need your help with this file'} note={`${statement.account}, ${statement.file}`} action={<LinkAsButton href={company.url('/bank')}>Back</LinkAsButton>}>
@@ -58,9 +66,14 @@ export default function CheckStatement({ statement, readable, problems, balances
                             </ul>
                         </Card>
                     </div>
+                    {balances === null && (
+                        <div className="max-w-md">
+                            <AmountField label={isCard ? 'Total due on the statement' : 'Balance at the end'} help="The file has no balance. With this number we can check that no line is missing." paise={add.data.closing_paise} onPaise={(paise) => add.setData('closing_paise', paise)} error={differs} />
+                        </div>
+                    )}
                     <div className="flex flex-wrap gap-3">
-                        <Button look="main" busy={add.processing} onClick={() => add.post(`${url}/add`)}>
-                            {problems.length > 0 ? 'Add it anyway' : `Yes, add ${summary.lines} lines`}
+                        <Button look="main" busy={add.processing} onClick={() => save(Boolean(differs))}>
+                            {problems.length > 0 || differs ? 'Add it anyway' : `Yes, add ${summary.lines} lines`}
                         </Button>
                         <Button onClick={() => router.get(company.url('/bank'))}>No, choose another file</Button>
                     </div>

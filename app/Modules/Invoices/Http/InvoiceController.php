@@ -104,7 +104,7 @@ final readonly class InvoiceController
             'today' => now('Asia/Kolkata')->toDateString(),
             'receipts' => Receipt::query()->where('invoice_id', $id)->oldest('dated')->get()->map(fn (Receipt $r): array => [
                 'id' => $r->id, 'dated' => $r->dated->format('j M Y'), 'receivedPaise' => $r->received_paise, 'tdsPaise' => $r->tds_paise, 'chargesPaise' => $r->charges_paise,
-                'exchangePaise' => $r->exchange_paise, 'settles' => Money::format($r->settles, $invoice->currency), 'reference' => $r->reference, 'cancelled' => $r->cancelled_at !== null,
+                'exchangePaise' => $r->exchange_paise, 'settles' => Money::format($r->settles, $invoice->currency), 'reference' => $r->reference, 'cancelled' => $r->cancelled_at !== null, 'hasFira' => $r->fira_id !== null,
             ])->all(),
             'noteList' => Invoice::query()->with('customer')->where('against_id', $id)->oldest()->get()->map($this->line(...))->all(),
         ]);

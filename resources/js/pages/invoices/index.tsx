@@ -33,6 +33,7 @@ export default function Invoices({ invoices, openPaise, latePaise }: { invoices:
             action={
                 <div className="flex flex-wrap gap-2">
                     <LinkAsButton href={company.url('/invoices/customers')}>Customers</LinkAsButton>
+                    <LinkAsButton href={company.url('/invoices/tds')}>TDS</LinkAsButton>
                     {mayMake && (
                         <LinkAsButton look="main" href={company.url('/invoices/new')}>
                             New invoice

@@ -31,7 +31,12 @@ final readonly class LineView
         return [
             'id' => $line->id,
             'dated' => $line->dated->format('j M Y'),
-            'title' => $hidden ? 'Salary payment' : ($line->party === null ? Str::limit($line->words, 60) : Str::title($line->party)),
+            'title' => $hidden ? 'Salary payment' : match (true) {
+                // "Bank and card charges" says more than "Sms Alert Chgs".
+                $line->sorted_by === 'rule' && $line->state === 'done' && $line->matches->isEmpty() => $line->category->name ?? $line->means?->label() ?? 'Bank line',
+                $line->party === null => Str::limit($line->words, 60),
+                default => Str::title($line->party),
+            },
             'words' => $hidden ? 'Only people who can see salaries see this' : $line->words,
             'amountPaise' => $hidden ? null : $line->amount_paise,
             'state' => $line->state,

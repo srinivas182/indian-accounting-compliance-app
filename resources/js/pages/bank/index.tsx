@@ -18,6 +18,7 @@ interface Account {
 interface Props {
     accounts: Account[];
     account: string | null;
+    cardMissing: number;
     show: 'todo' | 'all';
     openCount: number;
     month: string;
@@ -28,7 +29,7 @@ interface Props {
     statements: { id: string; account: string; from: string | null; to: string | null; lines: number; balances: boolean | null }[];
 }
 
-export default function Bank({ accounts, account, show, openCount, monthName, before, after, lines, statements }: Props) {
+export default function Bank({ accounts, account, cardMissing, show, openCount, monthName, before, after, lines, statements }: Props) {
     const company = useCompany();
     const mayMatch = company.may('match_bank') && !company.preview;
     const [adding, setAdding] = useState(false);
@@ -109,6 +110,11 @@ export default function Bank({ accounts, account, show, openCount, monthName, be
                     </button>
                 )}
             </div>
+            {cardMissing > 0 && (
+                <Message look="warn" title={`${rupees(cardMissing)} was paid to a credit card`}>
+                    We do not know what was bought with it. Add the card as an account, then add its statement.
+                </Message>
+            )}
             <Tabs
                 label="Lines"
                 current={show}

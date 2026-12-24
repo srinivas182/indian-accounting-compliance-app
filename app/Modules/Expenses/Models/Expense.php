@@ -42,6 +42,7 @@ use Illuminate\Support\Carbon;
  * @property string $came_from
  * @property Carbon|null $cancelled_at
  * @property Carbon|null $asked_at
+ * @property Carbon|null $due_on
  * @property Carbon|null $reminded_at
  * @property string|null $decided_by
  * @property Carbon|null $decided_at
@@ -62,12 +63,12 @@ final class Expense extends Model
     protected $attributes = [
         'status' => 'draft', 'payee_id' => null, 'category_id' => null, 'spent_on' => null, 'amount_paise' => null, 'gst_paise' => null, 'purpose' => null,
         'paid_from' => null, 'paid_how' => null, 'reference' => null, 'bill_number' => null, 'no_bill_reason' => null, 'split_from' => null, 'bill_id' => null, 'came_from' => 'website', 'cancelled_at' => null,
-        'asked_at' => null, 'reminded_at' => null, 'decided_by' => null, 'decided_at' => null, 'decision_note' => null,
+        'due_on' => null, 'asked_at' => null, 'reminded_at' => null, 'decided_by' => null, 'decided_at' => null, 'decision_note' => null,
     ];
 
     protected function casts(): array
     {
-        return ['status' => ExpenseStatus::class, 'paid_from' => PaidFrom::class, 'spent_on' => 'date', 'amount_paise' => 'integer', 'gst_paise' => 'integer', 'cancelled_at' => 'datetime', 'asked_at' => 'datetime', 'reminded_at' => 'datetime', 'decided_at' => 'datetime'];
+        return ['status' => ExpenseStatus::class, 'paid_from' => PaidFrom::class, 'spent_on' => 'date', 'due_on' => 'date', 'amount_paise' => 'integer', 'gst_paise' => 'integer', 'cancelled_at' => 'datetime', 'asked_at' => 'datetime', 'reminded_at' => 'datetime', 'decided_at' => 'datetime'];
     }
 
     /** @return BelongsTo<Payee, $this> */

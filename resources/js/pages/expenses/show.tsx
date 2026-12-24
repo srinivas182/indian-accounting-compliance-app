@@ -41,6 +41,11 @@ export default function ShowExpense({ expense, canEdit, canDecide, comments }: P
                     <Decide url={`${url}/decide`} amount={amount} />
                 </Card>
             )}
+            {expense.warnings.map((warning) => (
+                <Message key={warning} look="bad" title="Check this before you pay">
+                    {warning}
+                </Message>
+            ))}
             {expense.cashWarning && !expense.cancelled && <CashWarning />}
             <div className="grid items-start gap-5 lg:grid-cols-2">
                 <div className="space-y-5">
@@ -53,6 +58,7 @@ export default function ShowExpense({ expense, canEdit, canDecide, comments }: P
                             list={[
                                 ['Date', expense.spentOn],
                                 ['Paid with', [expense.paidFrom, expense.paidHow].filter(Boolean).join(', ')],
+                                ['Pay by', expense.dueOn],
                                 ['Note', expense.purpose],
                                 ['Bill number', expense.billNumber],
                                 ['GST in the amount', expense.gstPaise === null ? null : rupees(expense.gstPaise)],

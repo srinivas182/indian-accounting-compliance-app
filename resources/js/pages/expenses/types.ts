@@ -25,6 +25,8 @@ export interface ExpenseFull extends ExpenseLine {
     decidedOn: string | null;
     decisionNote: string | null;
     cashWarning: boolean;
+    warnings: string[];
+    dueOn: string | null;
     isOwnMoney: boolean;
     addedOn: string;
     cancelled: boolean;
@@ -50,6 +52,8 @@ export interface ExpenseForm {
     billNumber: string;
     reference: string;
     noBillReason: string;
+    dueOn: string;
+    warnings: string[];
     isDraft: boolean;
     bill: { name: string; mime: string; reading: 'waiting' | 'done' | 'failed'; currency: string | null; noGstin: boolean } | null;
 }

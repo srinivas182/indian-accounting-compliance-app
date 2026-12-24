@@ -43,6 +43,7 @@ final readonly class SaveExpense
 
             // Next time the same shop needs one tap less.
             $payee->update(['category_id' => $expense->category_id]);
+            $this->rememberAccount($expense, $payee, $isNew);
             $expense->load('payee', 'category', 'adder');
             $after = $this->describe($expense);
 
@@ -59,6 +60,16 @@ final readonly class SaveExpense
 
             return $expense;
         });
+    }
+
+    /** The first account is remembered. A new one replaces it only when a person saved the bill after seeing the warning. */
+    private function rememberAccount(Expense $expense, Payee $payee, bool $isNew): void
+    {
+        $facts = $isNew ? $expense->bill?->billFacts() : null;
+
+        if ($facts?->payToHash !== null && $payee->pay_to_hash === null) {
+            $payee->update(['pay_to_hash' => $facts->payToHash, 'pay_to_last4' => $facts->payToLast4]);
+        }
     }
 
     /** Returns true when approval must be asked for (again). */

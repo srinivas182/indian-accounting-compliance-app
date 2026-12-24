@@ -4,18 +4,15 @@ declare(strict_types=1);
 
 namespace App\Modules\Bank\Reading;
 
+use App\Support\Files\Spreadsheet;
 use Carbon\CarbonImmutable;
-use PhpOffice\PhpSpreadsheet\Cell\Cell;
-use PhpOffice\PhpSpreadsheet\IOFactory;
-use PhpOffice\PhpSpreadsheet\Reader\Csv;
-use PhpOffice\PhpSpreadsheet\Shared\Date;
 use Throwable;
 
 /**
  * Reads Excel and CSV statements of any bank. It finds the heading row by its words,
  * so a new bank usually needs no new code. When the words are not known, a person points at the columns once.
  */
-final class StatementReader
+final readonly class StatementReader
 {
     public const MOST_ROWS = 20_000;
 
@@ -31,11 +28,13 @@ final class StatementReader
         'balance' => ['closing balance', 'balance', 'balance (inr )', 'available balance', 'running balance', 'balance(inr)', 'balance amount', 'available balance(inr)'],
     ];
 
+    public function __construct(private Spreadsheet $sheet) {}
+
     /** @param array<string, int|null>|null $columns chosen by hand, or remembered from the last file */
     public function read(string $file, bool $isCard = false, ?array $columns = null): ReadStatement
     {
         try {
-            $table = $this->table($file);
+            $table = $this->sheet->table($file, self::MOST_ROWS);
         } catch (Throwable) {
             return new ReadStatement([], ['We could not open this file. Download the statement from your bank as Excel or CSV, without a password.'], [], [], null);
         }
@@ -65,51 +64,6 @@ final class StatementReader
         [$balances, $problems] = $this->check($rows);
 
         return new ReadStatement($rows, $problems, $found, $sample, $balances);
-    }
-
-    /** @return list<list<string>> every cell as text */
-    private function table(string $file): array
-    {
-        $type = IOFactory::identify($file, ['Xlsx', 'Xls', 'Html', 'Csv']);
-        $reader = IOFactory::createReader($type);
-        $reader->setReadDataOnly(false); // Needed to know which numbers are dates
-        $reader->setReadEmptyCells(false);
-
-        if ($reader instanceof Csv) {
-            $reader->setInputEncoding(Csv::guessEncoding($file));
-            $reader->setReadDataOnly(true);
-        }
-
-        $sheet = $reader->load($file)->getSheet(0);
-        $table = [];
-
-        foreach ($sheet->getRowIterator(1, min($sheet->getHighestRow(), self::MOST_ROWS)) as $row) {
-            $cells = [];
-
-            foreach ($row->getCellIterator('A', min($sheet->getHighestColumn(), 'Z')) as $cell) {
-                $cells[] = $this->text($cell);
-            }
-
-            $table[] = $cells;
-        }
-
-        return $table;
-    }
-
-    private function text(Cell $cell): string
-    {
-        // A formula in a file from outside is never worked out.
-        $value = $cell->isFormula() ? $cell->getOldCalculatedValue() : $cell->getValue();
-
-        if (is_numeric($value) && ! is_string($value) && Date::isDateTime($cell)) {
-            return Date::excelToDateTimeObject((float) $value)->format('d/m/Y');
-        }
-
-        if (is_float($value)) {
-            return rtrim(rtrim(sprintf('%.4F', $value), '0'), '.');
-        }
-
-        return is_scalar($value) || $value instanceof \Stringable ? trim((string) preg_replace('/\s+/u', ' ', (string) $value)) : '';
     }
 
     /** "Withdrawal Amount (INR )" and "Withdrawal Amount(INR)" are the same heading. */
