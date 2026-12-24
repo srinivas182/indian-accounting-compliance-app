@@ -16,7 +16,11 @@ final readonly class QuestionView
 {
     public function __construct(private CurrentMember $member, private AskQuestion $ask) {}
 
-    /** For the page of one entry. @return array{type: string, id: string, list: list<array<string, mixed>>, people: list<array{value: string, label: string}>} */
+    /**
+     * For the page of one entry.
+     *
+     * @return array{type: string, id: string, list: list<array<string, mixed>>, people: list<array{value: string, label: string}>}
+     */
     public function about(Model $subject): array
     {
         $type = class_basename($subject);
