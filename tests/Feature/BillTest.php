@@ -114,6 +114,16 @@ it('adds many at once, and opens the next one after saving', function (): void {
     $this->put("{$this->office->url}/expenses/{$first}", $this->office->form())->assertRedirect("{$this->office->url}/expenses/{$second}/edit");
 });
 
+it('warns about a missing GST number only when the company has one', function (): void {
+    ($this->send)('city-computers.pdf');
+    $this->get("{$this->office->url}/expenses/".($this->draft)()->id.'/edit')->assertInertia(fn ($page) => $page->where('expense.bill.noGstin', false));
+
+    $office = new Office('With GST', ['gstin' => '27AAPFU0939F1ZV', 'gst_kind' => 'regular', 'state_code' => '27']);
+    $this->actingAs($office->owner)->post("{$office->url}/bills", ['files' => [($this->sample)('city-computers.pdf')]]);
+    $id = $office->in(fn () => Expense::query()->sole()->id);
+    $this->get("{$office->url}/expenses/{$id}/edit")->assertInertia(fn ($page) => $page->where('expense.bill.noGstin', true));
+});
+
 it('adds a bill later', function (): void {
     $expense = $this->office->expense();
     $this->post("{$this->office->url}/expenses/{$expense->id}/bill", ['file' => ($this->sample)('city-computers.pdf')])->assertSessionHasNoErrors();

@@ -49,7 +49,7 @@ export default function Expenses({ monthName, before, after, search, totalPaise,
         <Page title="Money out" note={search ? `Results for “${search}”` : `${rupees(totalPaise)} in ${monthName}`} action={add}>
             {drafts > 0 && (
                 <Message look="warn" title={drafts === 1 ? '1 bill is not finished' : `${drafts} bills are not finished`} action={<LinkAsButton href={company.url('/bills')}>Finish them</LinkAsButton>}>
-                    They are not counted until you check them.
+                    A bill is counted after you check it.
                 </Message>
             )}
             <div className="flex flex-wrap items-end justify-between gap-3">

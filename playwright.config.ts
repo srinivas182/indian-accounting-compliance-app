@@ -12,6 +12,7 @@ export default defineConfig({
         baseURL: `http://127.0.0.1:${port}`,
         launchOptions: { executablePath: process.env.CHROMIUM_PATH || undefined },
         screenshot: 'only-on-failure',
+        contextOptions: { reducedMotion: 'reduce' },
     },
     projects: [
         { name: 'phone', use: { viewport: { width: 360, height: 740 }, hasTouch: true } },
