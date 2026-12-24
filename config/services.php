@@ -30,6 +30,9 @@ return [
         'code_template' => env('WHATSAPP_CODE_TEMPLATE', 'sign_in_code'),
     ],
 
+    // Lets an AI service find the subject of a question that our rules do not know. It gets only the question.
+    'bot' => ['ai' => env('BOT_AI', false)],
+
     'brevo' => [
         'key' => env('BREVO_API_KEY'),
         // Bills by email: the address part after @, and a long random word in the webhook address.

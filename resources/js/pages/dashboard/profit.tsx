@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { Page, useCompany } from '../../app/page';
 import { Card, LinkAsButton, Message, SidePanel, Tabs } from '../../kit';
 import { rupees } from '../../lib/money';
+import { ProfitTabs } from '../review/profit-tabs';
 
 interface Row {
     key: string;
@@ -36,6 +37,7 @@ export default function Profit({ period, name, before, after, month, year, isYea
                 </LinkAsButton>
             }
         >
+            <ProfitTabs current="profit" />
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <Tabs
                     label="Period"

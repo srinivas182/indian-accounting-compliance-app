@@ -30,6 +30,7 @@ use Carbon\CarbonImmutable;
 use DomainException;
 use Illuminate\Support\Str;
 use RuntimeException;
+use Throwable;
 
 /**
  * Talks with one person in one company, on WhatsApp and on the website.
@@ -87,9 +88,15 @@ final readonly class Bot
             return $this->start($typed, $text, $talk);
         }
 
-        return $subject !== null
-            ? $this->questions->answer($subject, $text)
-            : new Reply("I did not understand that.\n\n".$this->examples(), $this->buttons());
+        if ($subject === null) {
+            [$subject, $text] = $this->understand($text);
+        }
+
+        if ($subject === null) {
+            return new Reply("I did not understand that.\n\n".$this->examples(), $this->buttons());
+        }
+
+        return $this->questions->answer($subject, $text);
     }
 
     /** An answer to what was asked last. Null when it is something else. */
@@ -518,6 +525,32 @@ final readonly class Bot
         $me = $this->member->userId();
 
         return Question::query()->with('asker', 'assignee')->open()->where(fn ($q) => $q->where('assigned_to', $me)->orWhere('asked_by', $me))->find($id);
+    }
+
+    /**
+     * Only when our own rules do not know the question, and only if the owner of this app switched it on.
+     * The number itself always comes from the database, with the same checks.
+     *
+     * @return array{0: string|null, 1: string}
+     */
+    private function understand(string $text): array
+    {
+        if (config('services.bot.ai') !== true || mb_strlen($text) < 4) {
+            return [null, $text];
+        }
+
+        try {
+            $answer = (new QuestionAgent)->prompt(Str::limit($text, 300, ''), provider: (string) config('documents.ai_provider'), timeout: 15);
+        } catch (Throwable $e) {
+            report($e);
+
+            return [null, $text];
+        }
+
+        $word = fn (string $key): string => is_string($answer[$key] ?? null) ? trim((string) preg_replace('/[^\pL\pN .&-]+/u', ' ', mb_substr($answer[$key], 0, 60))) : '';
+        $subject = $word('subject');
+
+        return isset(Questions::SUBJECTS[$subject]) ? [$subject, trim('how much '.($word('about') === '' ? '' : "at {$word('about')}").' '.(preg_match('/^(this|last|today|yesterday)/i', $word('period')) === 1 || $word('period') === '' ? '' : 'in ').$word('period'))] : [null, $text];
     }
 
     /** Only this person's own entries can be changed in a chat. */

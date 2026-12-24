@@ -4,6 +4,7 @@ import { Page, useCompany } from '../app/page';
 import { Card, LinkAsButton, LinkRow, MoneyBars, Tag } from '../kit';
 import { rupees, shortRupees } from '../lib/money';
 import { Risks, type Risk } from './dashboard/risks';
+import { ScoreRing } from './review/score-ring';
 import { AddBills } from './expenses/add-bills';
 
 interface Step {
@@ -35,6 +36,7 @@ interface Props {
         cash: { bankPaise: number | null; cardPaise: number; upTo: string | null };
         unexplained: { out: number; in: number; count: number };
     } | null;
+    iq: { score: number | null; words: string } | null;
     toGet: Owed | null;
     toPay: Owed | null;
     mine: { duePaise: number; waiting: number; drafts: number } | null;
@@ -43,7 +45,7 @@ interface Props {
 const whole = (paise: number) => rupees(Math.round(paise / 100) * 100);
 const day = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 
-export default function CompanyHome({ setup, risks, profit, toGet, toPay, mine }: Props) {
+export default function CompanyHome({ setup, risks, profit, iq, toGet, toPay, mine }: Props) {
     const company = useCompany();
     const mayAdd = company.may('add_expenses');
     const isNew = profit === null && (setup !== null || risks.length === 0);
@@ -105,6 +107,17 @@ export default function CompanyHome({ setup, risks, profit, toGet, toPay, mine }
                     {toGet && <Number name="Customers owe" value={shortRupees(toGet.paise)} note={toGet.latePaise > 0 ? <strong className="text-bad">{shortRupees(toGet.latePaise)} is late</strong> : 'Nothing is late'} href={company.url('/invoices')} />}
                     {toPay && <Number name="Bills to pay" value={shortRupees(toPay.paise)} note={toPay.latePaise > 0 ? <strong className="text-bad">{shortRupees(toPay.latePaise)} is late</strong> : `${toPay.count} waiting`} href={company.url('/to-pay')} />}
                 </section>
+            )}
+
+            {iq && iq.score !== null && (
+                <Link href={company.url('/profit/review')} className="flex flex-wrap items-center gap-4 rounded-xl border border-line p-4 hover:bg-soft">
+                    <ScoreRing score={iq.score} size={72} />
+                    <span className="min-w-40 grow">
+                        <span className="block text-lg font-bold">Financial IQ: {iq.words}</span>
+                        <span className="block text-muted">Cash, customers, spending, papers and taxes last month</span>
+                    </span>
+                    <span className="font-semibold text-brand-dark underline underline-offset-4">See the review</span>
+                </Link>
             )}
 
             {!mine && (profit !== null || risks.length > 0) && <Risks risks={risks} />}
