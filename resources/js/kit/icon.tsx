@@ -6,6 +6,8 @@ const paths = {
     box: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10',
     wallet: 'M4 7a2 2 0 012-2h12v4M4 7v11a2 2 0 002 2h14V9H6a2 2 0 01-2-2zM16 14h.1',
     clock: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2',
+    calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4',
+    pay: 'M3 7h18v11H3zM3 11h18M7 15h3',
     chart: 'M4 20h16M7 16v-5M12 16V6M17 16v-8',
     lock: 'M6 11h12v9H6zM8 11V8a4 4 0 018 0v3',
     people: 'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 010 7M18 15c3 1 4 3 4 6',

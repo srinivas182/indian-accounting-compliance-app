@@ -34,7 +34,7 @@ enum Role: string
             self::Owner => Ability::cases(),
             self::Accountant => [Ability::AddExpenses, Ability::SeeAllExpenses, Ability::SeeInvoices, Ability::MakeInvoices, Ability::SeeBank, Ability::MatchBank, Ability::PayPeople, Ability::AskQuestions],
             self::Staff => [Ability::AddExpenses],
-            self::Ca => [Ability::SeeAllExpenses, Ability::SeeInvoices, Ability::SeeBank, Ability::SeeProfit, Ability::AskQuestions, Ability::DownloadPack],
+            self::Ca => [Ability::SeeAllExpenses, Ability::SeeInvoices, Ability::SeeBank, Ability::SeeProfit, Ability::AskQuestions, Ability::DownloadPack, Ability::CloseMonth],
         };
     }
 

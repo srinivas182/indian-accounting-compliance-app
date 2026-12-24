@@ -11,6 +11,7 @@ use App\Modules\Companies\Enums\Role;
 use App\Modules\Companies\Models\Membership;
 use App\Modules\Expenses\Enums\ExpenseStatus;
 use App\Modules\Expenses\Models\Expense;
+use App\Modules\Questions\Models\Question;
 
 /** The left menu. It holds only what this person can open. */
 final readonly class Menu
@@ -20,13 +21,16 @@ final readonly class Menu
     /** @return list<array{label: string, href: string, icon: string, count?: int}> */
     public function for(Membership $membership): array
     {
+        $questions = Question::query()->waitingFor($membership->user_id)->count();
         $items = [
             ['label' => 'Home', 'path' => '', 'icon' => 'home', 'needs' => []],
             ['label' => 'Money out', 'path' => '/expenses', 'icon' => 'out', 'needs' => [Ability::AddExpenses, Ability::SeeAllExpenses]],
-            ['label' => 'To pay', 'path' => '/to-pay', 'icon' => 'clock', 'needs' => [Ability::PayPeople]],
+            ['label' => 'To pay', 'path' => '/to-pay', 'icon' => 'pay', 'needs' => [Ability::PayPeople]],
             ['label' => 'Money in', 'path' => '/invoices', 'icon' => 'in', 'needs' => [Ability::SeeInvoices]],
             ['label' => 'Bank and cards', 'path' => '/bank', 'icon' => 'bank', 'needs' => [Ability::SeeBank], 'count' => $membership->may(Ability::MatchBank) ? BankLine::query()->open()->count() : 0],
             ['label' => $membership->may(Ability::PayPeople) ? 'Staff money' : 'My money', 'path' => '/staff-money', 'icon' => 'wallet', 'needs' => [Ability::AddExpenses]],
+            ['label' => 'Questions', 'path' => '/questions', 'icon' => 'chat', 'needs' => [Ability::AskQuestions], 'count' => $questions],
+            ['label' => 'Month end', 'path' => '/close', 'icon' => 'calendar', 'needs' => [Ability::PayPeople, Ability::CloseMonth]],
             ['label' => 'Profit', 'path' => '/profit', 'icon' => 'chart', 'needs' => [Ability::SeeProfit]],
             ['label' => 'Salaries', 'path' => '/salaries', 'icon' => 'lock', 'needs' => [Ability::SeeSalaries]],
             ['label' => 'People', 'path' => '/people', 'icon' => 'people', 'needs' => [Ability::ManagePeople]],
@@ -44,7 +48,10 @@ final readonly class Menu
         $menu = [];
 
         foreach ($items as $item) {
-            if ($item['needs'] === [] || array_any($item['needs'], $membership->may(...))) {
+            // Staff see questions only when there is one for them.
+            $isAsked = $item['path'] === '/questions' && $questions > 0;
+
+            if ($isAsked || $item['needs'] === [] || array_any($item['needs'], $membership->may(...))) {
                 $menu[] = ['label' => $item['label'], 'href' => "/c/{$membership->company_id}{$item['path']}", 'icon' => $item['icon'], ...array_filter(['count' => $item['count'] ?? 0])];
             }
         }

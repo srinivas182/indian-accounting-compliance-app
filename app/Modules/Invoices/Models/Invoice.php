@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Invoices\Models;
 
 use App\Modules\Invoices\Enums\Supply;
+use App\Modules\Months\StaysClosed;
 use App\Support\Company\BelongsToCompany;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -48,7 +49,7 @@ use Illuminate\Support\Carbon;
  */
 final class Invoice extends Model
 {
-    use BelongsToCompany, HasUuids;
+    use BelongsToCompany, HasUuids, StaysClosed;
 
     protected $guarded = ['id', 'company_id'];
 
@@ -104,5 +105,21 @@ final class Invoice extends Model
         $came = Receipt::query()->where('invoice_id', $this->id)->whereNull('cancelled_at')->sum('settles');
 
         return $this->total + (int) $notes - (int) $came;
+    }
+
+    protected static function dayColumn(): string
+    {
+        return 'dated';
+    }
+
+    /** @return list<string> */
+    protected static function bookColumns(): array
+    {
+        return ['status'];
+    }
+
+    protected function isInBooks(): bool
+    {
+        return $this->isFinal();
     }
 }

@@ -32,6 +32,15 @@ final class SettingsPages
                 ['key' => 'backup_approver', 'label' => 'Use a backup when I do not reply', 'kind' => 'switch', 'rules' => ['required', 'boolean'], 'help' => 'After one day it goes to an accountant, up to the limit you gave them.'],
                 ['key' => 'voucher_always', 'label' => 'Make a voucher also when there is a bill', 'kind' => 'switch', 'rules' => ['required', 'boolean'], 'help' => 'Only if your CA wants a voucher for every payment.'],
             ]],
+            'taxes' => ['title' => 'Taxes', 'note' => 'Which last days we remind you of', 'table' => 'settings', 'fields' => [
+                ['key' => 'gst_quarterly', 'label' => 'We send GST returns every quarter', 'kind' => 'switch', 'rules' => ['required', 'boolean'], 'help' => 'The QRMP scheme. Leave it off if you send them every month.'],
+                ['key' => 'cuts_tds', 'label' => 'We cut TDS from payments', 'kind' => 'switch', 'rules' => ['required', 'boolean'], 'help' => 'From salaries, rent, freelancers or contractors'],
+                ['key' => 'has_pf_esi', 'label' => 'We pay PF or ESI', 'kind' => 'switch', 'rules' => ['required', 'boolean']],
+                ['key' => 'pays_advance_tax', 'label' => 'We pay advance income tax', 'kind' => 'switch', 'rules' => ['required', 'boolean'], 'help' => 'Not sure? Ask your CA.'],
+            ]],
+            'messages' => ['title' => 'Messages', 'note' => 'What we send, and when', 'table' => 'settings', 'fields' => [
+                ['key' => 'daily_note', 'label' => 'One message each morning', 'kind' => 'switch', 'rules' => ['required', 'boolean'], 'help' => 'Each person gets what waits for them. Nobody gets it when nothing waits.'],
+            ]],
             'invoices' => ['title' => 'Invoices', 'note' => 'Numbers, payment days, signature', 'table' => 'settings', 'fields' => [
                 ['key' => 'invoice_prefix', 'label' => 'Number starts with', 'kind' => 'text', 'rules' => ['required', 'string', 'regex:/^[A-Z0-9]{1,5}$/', 'not_in:CN,DN'], 'help' => 'Up to 5 letters. INV gives INV/26-27/0001'],
                 ['key' => 'invoice_first_number', 'label' => 'Next number, if you start mid-year', 'kind' => 'number', 'rules' => ['required', 'integer', 'min:1', 'max:9999'], 'help' => 'If your last one was 41, enter 42'],

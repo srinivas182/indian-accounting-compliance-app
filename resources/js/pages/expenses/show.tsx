@@ -7,6 +7,7 @@ import { CashWarning } from '../approvals/index';
 import { Decide } from '../approvals/decide';
 import { AddBills } from './add-bills';
 import { BillPicture } from './bill-picture';
+import { QuestionsHere, type EntryQuestions } from '../questions/here';
 import { Comments } from './comments';
 import { lineStatus, type Comment, type ExpenseFull } from './types';
 import { WhyNoBill } from './why-no-bill';
@@ -16,9 +17,10 @@ interface Props {
     canEdit: boolean;
     canDecide: boolean;
     comments: Comment[];
+    questions: EntryQuestions;
 }
 
-export default function ShowExpense({ expense, canEdit, canDecide, comments }: Props) {
+export default function ShowExpense({ expense, canEdit, canDecide, comments, questions }: Props) {
     const company = useCompany();
     const status = lineStatus(expense);
     const url = company.url(`/expenses/${expense.id}`);
@@ -69,7 +71,8 @@ export default function ShowExpense({ expense, canEdit, canDecide, comments }: P
                             ]}
                         />
                     </Card>
-                    <Card title="Questions and notes">
+                    <QuestionsHere {...questions} />
+                    <Card title="Notes">
                         <Comments comments={comments} url={company.preview ? undefined : `${url}/comments`} />
                     </Card>
                 </div>

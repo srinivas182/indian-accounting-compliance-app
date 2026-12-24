@@ -11,6 +11,8 @@ export interface MenuItem {
 
 interface Props {
     company: string;
+    /** Where to change the company, for people with several. */
+    switchHref?: string;
     person: string;
     personRole: string;
     /** The person's own page. */
@@ -48,7 +50,7 @@ function Menu({ menu, current, small = false, onPick }: Pick<Props, 'menu' | 'cu
 }
 
 /** The frame round every page. The menu button folds the menu on a computer and opens it on a phone. */
-export function Shell({ company, person, personRole, personHref, menu, current, children }: Props) {
+export function Shell({ company, switchHref, person, personRole, personHref, menu, current, children }: Props) {
     const [small, setSmall] = useState(false);
     const [open, setOpen] = useState(false);
     const drawer = useRef<HTMLDialogElement>(null);
@@ -81,16 +83,16 @@ export function Shell({ company, person, personRole, personHref, menu, current, 
             <a href="#content" className="sr-only z-50 rounded-md bg-white p-3 font-semibold focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
                 Skip to the page
             </a>
-            <nav aria-label="Main menu" className={`sticky top-0 hidden h-dvh shrink-0 flex-col justify-between bg-ink p-3 lg:flex ${small ? 'w-17' : 'w-58'}`}>
-                <div>
-                    <p className="px-3 pt-1 pb-4 text-xl font-extrabold text-white">{small ? 'P' : 'PakkaBill'}</p>
+            <nav aria-label="Main menu" className={`sticky top-0 hidden h-dvh shrink-0 flex-col justify-between gap-3 bg-ink p-3 lg:flex ${small ? 'w-17' : 'w-58'}`}>
+                <p className="px-3 pt-1 pb-1 text-xl font-extrabold text-white">{small ? 'P' : 'PakkaBill'}</p>
+                <div className="min-h-0 grow overflow-y-auto">
                     <Menu menu={menu} current={current} small={small} />
                 </div>
                 {!small && who}
             </nav>
             <dialog ref={drawer} aria-label="Main menu" onClose={() => setOpen(false)} className="m-0 h-dvh max-h-none w-72 max-w-[85vw] bg-ink p-3 text-white backdrop:bg-ink/60 lg:hidden">
-                <div className="flex h-full flex-col justify-between">
-                    <div>
+                <div className="flex h-full flex-col justify-between gap-3">
+                    <div className="flex min-h-0 flex-col">
                         <div className="flex items-center justify-between pb-3 pl-3">
                             <p className="text-xl font-extrabold">PakkaBill</p>
                             <button type="button" onClick={() => setOpen(false)} className="grid size-11 place-items-center rounded-[9px] hover:bg-white/10">
@@ -98,7 +100,9 @@ export function Shell({ company, person, personRole, personHref, menu, current, 
                                 <span className="sr-only">Close menu</span>
                             </button>
                         </div>
-                        <Menu menu={menu} current={current} onPick={() => setOpen(false)} />
+                        <div className="min-h-0 overflow-y-auto">
+                            <Menu menu={menu} current={current} onPick={() => setOpen(false)} />
+                        </div>
                     </div>
                     {who}
                 </div>
@@ -114,6 +118,11 @@ export function Shell({ company, person, personRole, personHref, menu, current, 
                         <span className="sr-only">Open menu</span>
                     </button>
                     <p className="font-semibold">{company}</p>
+                    {switchHref && (
+                        <Link href={switchHref} className="ml-auto inline-flex min-h-11 items-center rounded-[9px] px-3 font-semibold text-brand-dark underline underline-offset-4">
+                            Change<span className="sr-only"> company</span>
+                        </Link>
+                    )}
                 </header>
                 <main id="content" tabIndex={-1} className="p-4 outline-none sm:p-6">
                     {children}

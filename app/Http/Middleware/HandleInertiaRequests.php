@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Modules\Companies\Models\Company;
+use App\Modules\Companies\Models\Membership;
 use App\Modules\Companies\Support\CurrentMember;
 use App\Modules\Companies\Support\Menu;
 use Illuminate\Http\Request;
@@ -40,6 +41,7 @@ final class HandleInertiaRequests extends Middleware
 
         return [
             'company' => $company->only('id', 'name'),
+            'hasMore' => Membership::query()->where('user_id', request()->user()?->id)->whereNull('ended_at')->where('company_id', '!=', $company->id)->exists(),
             'person' => $membership->loadMissing('user')->user->name,
             'role' => $membership->role->label(),
             'can' => array_map(fn ($ability) => $ability->value, $membership->abilities()),

@@ -19,6 +19,7 @@ use App\Modules\Invoices\Models\Invoice;
 use App\Modules\Invoices\Models\Receipt;
 use App\Modules\Invoices\Support\Receivables;
 use App\Modules\Settings\Settings;
+use App\Modules\TaxDates\TaxDates;
 use App\Support\Money\Rupees;
 use Carbon\CarbonImmutable;
 
@@ -35,7 +36,7 @@ final readonly class Risks
     /** Money for exported services should arrive within nine months of the invoice. We speak up a month before. */
     private const EXPORT_DAYS = 240;
 
-    public function __construct(private CurrentMember $member, private Approvers $approvers, private PaymentWarnings $warnings, private Settings $settings, private Books $books, private Cash $cash) {}
+    public function __construct(private CurrentMember $member, private Approvers $approvers, private PaymentWarnings $warnings, private Settings $settings, private Books $books, private Cash $cash, private TaxDates $taxDates) {}
 
     /** @return list<Risk> only what this person may see */
     public function all(): array
@@ -44,6 +45,7 @@ final readonly class Risks
             $this->approvals(),
             ...($this->member->may(Ability::PayPeople) ? [...$this->bills(), $this->billsLate()] : []),
             ...($this->member->may(Ability::SeeInvoices) ? [$this->customersLate(), $this->exportMoney(), $this->fira(), $this->lut()] : []),
+            ...$this->taxes(),
             ...($this->member->may(Ability::MatchBank) ? [$this->bankLines(), $this->cardStatement(), $this->oldStatement()] : []),
             ...($this->member->may(Ability::SeeProfit) ? [$this->oneCustomer(), $this->cashLeft()] : []),
         ]));
@@ -121,6 +123,18 @@ final readonly class Risks
         $first = $without->first();
 
         return $first === null ? null : $this->risk('fira', 'low', $without->count() === 1 ? 'A bank certificate is missing' : "{$without->count()} bank certificates are missing", 'Ask your bank for the FIRA or FIRC. It proves the export.', (int) $without->sum('received_paise'), 'Add it', "/invoices/{$first->invoice_id}");
+    }
+
+    /** @return list<Risk> */
+    private function taxes(): array
+    {
+        if (! $this->member->may(Ability::SeeInvoices)) {
+            return [];
+        }
+
+        return array_values(array_map(fn (array $d): array => $this->risk("tax:{$d['id']}", $d['days'] < 0 ? 'high' : 'medium', $d['title'].match (true) {
+            $d['days'] < 0 => ' is late', $d['days'] === 0 => ' is due today', $d['days'] === 1 => ' is due tomorrow', default => " is due in {$d['days']} days",
+        }, "{$d['about']}. Confirm it with your CA.", null, 'See tax dates', '/close/tax-dates'), array_filter($this->taxDates->around(30, 5), fn (array $d): bool => ! $d['done'])));
     }
 
     /** @return Risk|null */
