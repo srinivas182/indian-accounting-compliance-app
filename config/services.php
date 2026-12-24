@@ -20,6 +20,12 @@ return [
     'whatsapp' => [
         'token' => env('WHATSAPP_TOKEN'),
         'phone_id' => env('WHATSAPP_PHONE_ID'),
+        // From the Meta app page: proves that a message really comes from Meta.
+        'app_secret' => env('WHATSAPP_APP_SECRET'),
+        // Any long random word. Typed once on the Meta page when the webhook is added.
+        'verify_token' => env('WHATSAPP_VERIFY_TOKEN'),
+        // Shown to people, such as +91 98765 43210
+        'number' => env('WHATSAPP_NUMBER'),
         'version' => env('WHATSAPP_VERSION', 'v24.0'),
         'code_template' => env('WHATSAPP_CODE_TEMPLATE', 'sign_in_code'),
     ],

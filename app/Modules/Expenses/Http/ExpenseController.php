@@ -8,6 +8,7 @@ use App\Modules\Approvals\Approvers;
 use App\Modules\Approvals\Models\Comment;
 use App\Modules\Companies\Enums\Ability;
 use App\Modules\Companies\Support\CurrentMember;
+use App\Modules\Expenses\Actions\CancelExpense;
 use App\Modules\Expenses\Actions\SaveExpense;
 use App\Modules\Expenses\Enums\ExpenseStatus;
 use App\Modules\Expenses\Enums\PaidFrom;
@@ -23,6 +24,7 @@ use App\Modules\History\History;
 use App\Modules\StaffMoney\Models\PaybackItem;
 use App\Support\Company\CompanyContext;
 use Carbon\CarbonImmutable;
+use DomainException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -133,14 +135,15 @@ final readonly class ExpenseController
             : to_route('expenses.show', [$company, $expense->id])->with('done', 'Saved.');
     }
 
-    /** Cancelled, never deleted. It can come back. */
-    public function cancel(string $company, string $id, History $history): RedirectResponse
+    public function cancel(string $company, string $id, CancelExpense $cancel): RedirectResponse
     {
         $expense = $this->editable($id);
-        $this->keepPaidBack($expense, null);
-        $expense->update(['cancelled_at' => now()]);
-        ExpenseSettled::dispatch($expense);
-        $history->record('expense.cancelled', $expense, after: ['name' => $expense->payee?->name, 'amount_paise' => $expense->amount_paise]);
+
+        try {
+            $cancel->handle($expense);
+        } catch (DomainException $e) {
+            throw ValidationException::withMessages(['amount_paise' => $e->getMessage()]);
+        }
 
         return to_route('expenses', $company)->with('done', 'Expense cancelled.')->with('undo', route('expenses.restore', [$company, $expense->id]));
     }
@@ -198,11 +201,11 @@ final readonly class ExpenseController
     /**
      * Money that was paid back stays true to its expense. The pay-back must be cancelled first.
      *
-     * @param  array<string, mixed>|null  $details  null when the whole expense is cancelled
+     * @param  array<string, mixed>  $details
      */
-    private function keepPaidBack(Expense $expense, ?array $details): void
+    private function keepPaidBack(Expense $expense, array $details): void
     {
-        $changes = $details === null || $details['amount_paise'] !== $expense->amount_paise || $details['paid_from'] !== $expense->paid_from?->value;
+        $changes = $details['amount_paise'] !== $expense->amount_paise || $details['paid_from'] !== $expense->paid_from?->value;
 
         if ($changes && PaybackItem::isPaidBack($expense->id)) {
             throw ValidationException::withMessages(['amount_paise' => 'This was paid back already. Cancel the pay-back first.']);

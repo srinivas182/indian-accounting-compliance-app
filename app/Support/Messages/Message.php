@@ -10,6 +10,7 @@ final readonly class Message
     /**
      * @param  string  $template  The approved WhatsApp message with the same meaning
      * @param  list<string>  $lines
+     * @param  list<string>  $payloads  What WhatsApp sends back for each button of the approved message
      */
     public function __construct(
         public string $template,
@@ -17,5 +18,6 @@ final readonly class Message
         public array $lines,
         public ?string $button = null,
         public ?string $url = null,
+        public array $payloads = [],
     ) {}
 }

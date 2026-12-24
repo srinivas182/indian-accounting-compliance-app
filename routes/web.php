@@ -6,6 +6,8 @@ use App\Modules\Approvals\Http\ApprovalController;
 use App\Modules\Approvals\Http\ApprovalLinkController;
 use App\Modules\Bank\Http\BankController;
 use App\Modules\Bank\Http\LineController;
+use App\Modules\Bot\Http\AskController;
+use App\Modules\Bot\Http\WhatsAppHook;
 use App\Modules\Companies\Http\ChooseCompany;
 use App\Modules\Companies\Http\SetupController;
 use App\Modules\Companies\Http\ShowCompanyHome;
@@ -55,6 +57,10 @@ Route::controller(InviteController::class)->middleware('throttle:30,1')->group(f
     Route::post('/invite/{companyId}/{token}', 'accept');
 });
 
+Route::controller(WhatsAppHook::class)->prefix('hooks/whatsapp')->group(function (): void {
+    Route::get('/', 'confirm')->middleware('throttle:30,1');
+    Route::post('/', 'receive')->middleware('throttle:1200,1');
+});
 Route::post('/hooks/brevo-email/{secret}', ReceiveEmail::class)->middleware('throttle:300,1');
 
 Route::get('/i/{companyId}/{token}', PublicInvoiceController::class)->middleware('throttle:30,1')->name('invoice.public');
@@ -182,6 +188,8 @@ Route::middleware(['auth', 'company'])->prefix('c/{company}')->group(function ()
             });
         });
     });
+
+    Route::post('/ask', AskController::class)->middleware('throttle:60,1');
 
     Route::middleware('may:pay_people')->controller(ToPayController::class)->prefix('to-pay')->group(function (): void {
         Route::get('/', 'index')->name('to-pay');
