@@ -112,6 +112,7 @@ export function ExpenseFields({ expense, categories, paidFrom, payees }: FormPro
         bill_number: expense.billNumber,
         reference: expense.reference,
         no_bill_reason: expense.noBillReason,
+        due_on: expense.dueOn,
         is_different: false,
     });
     const duplicate = (form.errors as Record<string, string | undefined>).duplicate;
@@ -132,6 +133,11 @@ export function ExpenseFields({ expense, categories, paidFrom, payees }: FormPro
 
     return (
         <form onSubmit={save} noValidate className="max-w-2xl space-y-5">
+            {expense.warnings.map((warning) => (
+                <Message key={warning} look="bad" title="Check this before you pay">
+                    {warning}
+                </Message>
+            ))}
             <div className="grid gap-5 sm:grid-cols-2">
                 <AmountField label="Amount" paise={data.amount_paise} onPaise={(paise) => setData('amount_paise', paise)} error={errors.amount_paise} />
                 <Field label="Date" type="date" value={data.spent_on} onChange={(event) => setData('spent_on', event.target.value)} error={errors.spent_on} />
@@ -145,6 +151,7 @@ export function ExpenseFields({ expense, categories, paidFrom, payees }: FormPro
             <Select label="What was it for?" empty="Choose" groups={groups.map((group) => ({ label: group, options: categories.filter((one) => one.group === group).map((one) => ({ value: one.id, label: one.name })) }))} value={data.category_id} onChange={(event) => setData('category_id', event.target.value)} error={errors.category_id} />
             <Choice label="How was it paid?" options={paidFrom} value={data.paid_from} onChange={(value) => setData('paid_from', value)} error={errors.paid_from} />
             {data.paid_from !== null && data.paid_from !== 'not_paid' && data.paid_from !== 'advance' && <Choice label="By" options={ways} value={data.paid_how} onChange={(value) => setData('paid_how', value)} />}
+            {data.paid_from === 'not_paid' && <Field label="Pay by" help="We remind you before this day" type="date" value={data.due_on} onChange={(event) => setData('due_on', event.target.value)} error={errors.due_on} />}
             <Field label="Note" help="Why it was needed, or who you met" value={data.purpose} onChange={(event) => setData('purpose', event.target.value)} error={errors.purpose} />
             {!expense.bill && (
                 <Choice

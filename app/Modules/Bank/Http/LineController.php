@@ -12,6 +12,8 @@ use App\Modules\Bank\Matching\Matcher;
 use App\Modules\Bank\Models\BankLine;
 use App\Modules\Bank\Models\BankMatch;
 use App\Modules\Companies\Enums\Ability;
+use App\Modules\Companies\Enums\Role;
+use App\Modules\Companies\Models\Membership;
 use App\Modules\Companies\Support\CurrentMember;
 use App\Modules\Documents\Actions\StoreDocument;
 use App\Modules\Documents\Jobs\ReadBill;
@@ -53,6 +55,7 @@ final readonly class LineController
             'bills' => ! $isOpen || $line->isIn() ? [] : $this->bills($line),
             'invoices' => ! $isOpen || ! $line->isIn() ? [] : $this->invoices(),
             'refunds' => ! $isOpen || ! $line->isIn() ? [] : $this->paidBefore($line),
+            'staff' => ! $isOpen || $line->isIn() ? [] : Membership::query()->with('user')->where('company_id', $company)->whereNull('ended_at')->where('role', '!=', Role::Ca)->get()->map(fn (Membership $m): array => ['value' => $m->user_id, 'label' => $m->user->name])->all(),
             'categories' => $guesser->choices($this->member->may(Ability::SeeSalaries))->map(fn (Category $c): array => $c->only('id', 'group', 'name', 'kind', 'code'))->all(),
             'means' => array_map(fn (Means $m): array => ['value' => $m->value, 'label' => $m->label()], $line->isIn() ? Means::forMoneyIn() : [Means::Transfer, Means::Loan, Means::Owner]),
         ]);
@@ -82,9 +85,14 @@ final readonly class LineController
     {
         $line = $this->line($id);
         $data = $request->validate([
-            'type' => ['required', Rule::in(['Expense', 'Invoice', 'Refund'])], 'ids' => ['required', 'array', 'min:1', 'max:50'], 'ids.*' => ['uuid'],
+            'type' => ['required', Rule::in(['Expense', 'Invoice', 'Refund', 'Cash'])], 'ids' => ['required', 'array', 'min:1', 'max:50'], 'ids.*' => ['uuid'],
             'tds_paise' => ['nullable', 'integer', 'min:0'],
         ], ['ids.*' => 'Choose at least one.']);
+
+        if ($data['type'] === 'Cash' && ! Membership::query()->where('company_id', $company)->where('user_id', $data['ids'][0])->whereNull('ended_at')->exists()) {
+            throw ValidationException::withMessages(['line' => 'Choose the person who has the cash.']);
+        }
+
         $this->explainErrors(fn () => $this->link->handle($line, $data['type'], array_values(array_unique($data['ids'])), $this->context->userId(), $data['tds_paise'] ?? 0));
 
         return $this->next($company, $line, 'Matched.');

@@ -16,6 +16,9 @@ final readonly class BillFacts
         public ?int $totalPaise = null,
         public ?int $gstPaise = null,
         public ?string $currency = null,
+        public ?string $dueOn = null,
+        public ?string $payToHash = null,
+        public ?string $payToLast4 = null,
     ) {}
 
     /** @param array<string, mixed> $facts */
@@ -24,7 +27,7 @@ final readonly class BillFacts
         $text = fn (string $key): ?string => is_string($facts[$key] ?? null) && $facts[$key] !== '' ? $facts[$key] : null;
         $int = fn (string $key): ?int => is_int($facts[$key] ?? null) ? $facts[$key] : null;
 
-        return new self($text('seller'), $text('sellerGstin'), $text('buyerGstin'), $text('number'), $text('date'), $int('totalPaise'), $int('gstPaise'), $text('currency'));
+        return new self($text('seller'), $text('sellerGstin'), $text('buyerGstin'), $text('number'), $text('date'), $int('totalPaise'), $int('gstPaise'), $text('currency'), $text('dueOn'), $text('payToHash'), $text('payToLast4'));
     }
 
     /** @return array<string, string|int|null> */

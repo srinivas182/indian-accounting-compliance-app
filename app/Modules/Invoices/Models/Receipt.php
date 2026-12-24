@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property int $exchange_paise
  * @property string|null $reference
  * @property Carbon|null $cancelled_at
+ * @property string|null $fira_id
  * @property-read Invoice $invoice
  */
 final class Receipt extends Model
@@ -31,7 +32,7 @@ final class Receipt extends Model
 
     protected $guarded = ['id', 'company_id'];
 
-    protected $attributes = ['tds_paise' => 0, 'charges_paise' => 0, 'exchange_paise' => 0, 'reference' => null, 'cancelled_at' => null];
+    protected $attributes = ['tds_paise' => 0, 'charges_paise' => 0, 'exchange_paise' => 0, 'reference' => null, 'cancelled_at' => null, 'fira_id' => null];
 
     protected function casts(): array
     {

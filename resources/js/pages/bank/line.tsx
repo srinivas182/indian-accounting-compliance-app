@@ -28,11 +28,12 @@ interface Props {
     bills: { id: string; title: string; note: string; paise: number }[];
     invoices: { id: string; title: string; left: number; leftWords: string; currency: string }[];
     refunds: { id: string; title: string; note: string; paise: number }[];
+    staff: { value: string; label: string }[];
     categories: Category[];
     means: { value: string; label: string }[];
 }
 
-type Way = 'bill' | 'bills' | 'other' | 'invoice' | 'refund';
+type Way = 'cash' | 'bill' | 'bills' | 'other' | 'invoice' | 'refund';
 
 export default function BankLine(props: Props) {
     const { line, maybe, matched, left } = props;
@@ -114,6 +115,7 @@ function Answers(props: Props & { url: string }) {
         : [
               { value: 'bill', label: 'A business cost', help: 'Add its bill or make a voucher' },
               ...(bills.length > 0 ? [{ value: 'bills' as const, label: 'Bills I already added', help: 'One or several' }] : []),
+              { value: 'cash', label: 'Cash for the office', help: 'Someone holds it' },
               { value: 'other', label: 'Not a cost', help: 'Own transfer, tax, loan' },
           ];
 
@@ -123,6 +125,7 @@ function Answers(props: Props & { url: string }) {
                 <Choice label="Choose one" options={ways} value={way} onChange={setWay} />
                 {way === 'bill' && <CostForm {...props} />}
                 {way === 'bills' && <ChooseBills {...props} />}
+                {way === 'cash' && <CashForm {...props} />}
                 {way === 'invoice' && <ChooseInvoice {...props} />}
                 {way === 'refund' && <ChooseRefund {...props} />}
                 {way === 'other' && <OtherForm {...props} />}
@@ -216,6 +219,19 @@ function ChooseBills({ line, bills, url }: Props & { url: string }) {
             </p>
             <Button look="main" wide busy={busy} disabled={sum !== paid} onClick={() => router.post(`${url}/link`, { type: 'Expense', ids: chosen }, { onStart: () => setBusy(true), onFinish: () => setBusy(false) })}>
                 Match these
+            </Button>
+        </div>
+    );
+}
+
+function CashForm({ staff, url }: Props & { url: string }) {
+    const [id, setId] = useState('');
+    return (
+        <div className="max-w-2xl space-y-5">
+            <Select label="Who holds the cash?" empty="Choose" options={staff} value={id} onChange={(event) => setId(event.target.value)} />
+            <p className="text-muted">It is written as cash in advance. Each thing they buy with it is taken off.</p>
+            <Button look="main" wide disabled={!id} onClick={() => router.post(`${url}/link`, { type: 'Cash', ids: [id] })}>
+                Save and go on
             </Button>
         </div>
     );

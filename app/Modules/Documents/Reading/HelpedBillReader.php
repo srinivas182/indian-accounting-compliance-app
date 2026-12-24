@@ -53,6 +53,9 @@ final readonly class HelpedBillReader implements BillReader
             totalPaise: $facts->totalPaise ?? $this->paise($text('total')),
             gstPaise: $facts->gstPaise ?? $this->paise($text('gst')),
             currency: $facts->currency ?? $text('currency'),
+            dueOn: $facts->dueOn,
+            payToHash: $facts->payToHash,
+            payToLast4: $facts->payToLast4,
         );
     }
 

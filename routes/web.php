@@ -19,10 +19,13 @@ use App\Modules\Identity\Http\YouController;
 use App\Modules\Invoices\Http\CustomerController;
 use App\Modules\Invoices\Http\InvoiceController;
 use App\Modules\Invoices\Http\PublicInvoiceController;
+use App\Modules\Invoices\Http\ReceiptController;
 use App\Modules\People\Http\InviteController;
 use App\Modules\People\Http\PeopleController;
+use App\Modules\Salaries\Http\SalaryController;
 use App\Modules\Settings\Http\SettingsController;
 use App\Modules\StaffMoney\Http\StaffMoneyController;
+use App\Modules\ToPay\Http\ToPayController;
 use App\Modules\Vouchers\Http\VoucherController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -132,6 +135,9 @@ Route::middleware(['auth', 'company'])->prefix('c/{company}')->group(function ()
     Route::middleware('may:see_invoices')->prefix('invoices')->controller(InvoiceController::class)->group(function (): void {
         Route::get('/', 'index')->name('invoices');
         Route::get('/customers', [CustomerController::class, 'index'])->name('customers');
+        Route::get('/tds', [ReceiptController::class, 'tds'])->name('tds');
+        Route::get('/tds/download', [ReceiptController::class, 'downloadTds']);
+        Route::get('/receipts/{id}/fira', [ReceiptController::class, 'firaFile'])->whereUuid('id');
         Route::middleware('may:make_invoices')->group(function (): void {
             Route::get('/suggest-code', 'suggestCode');
             Route::post('/customers', [CustomerController::class, 'store']);
@@ -146,6 +152,8 @@ Route::middleware(['auth', 'company'])->prefix('c/{company}')->group(function ()
             Route::post('/{id}/sent', 'markSent')->whereUuid('id');
             Route::post('/{id}/note', 'note')->whereUuid('id');
             Route::post('/{id}/receive', 'receive')->whereUuid('id');
+            Route::post('/receipts/{id}/fira', [ReceiptController::class, 'fira'])->whereUuid('id');
+            Route::post('/receipts/{id}/charges', [ReceiptController::class, 'charges'])->whereUuid('id');
             Route::post('/receipts/{id}/cancel', 'cancelReceipt')->name('invoices.receipt.cancel')->whereUuid('id');
         });
         Route::get('/{id}', 'show')->name('invoices.show')->whereUuid('id');
@@ -173,6 +181,18 @@ Route::middleware(['auth', 'company'])->prefix('c/{company}')->group(function ()
                 Route::post('/undo', 'undo')->name('bank.undo');
             });
         });
+    });
+
+    Route::middleware('may:pay_people')->controller(ToPayController::class)->prefix('to-pay')->group(function (): void {
+        Route::get('/', 'index')->name('to-pay');
+        Route::post('/{id}/paid', 'paid')->whereUuid('id');
+        Route::post('/{id}/not-paid', 'notPaid')->name('to-pay.not-paid')->whereUuid('id');
+    });
+
+    Route::middleware('may:see_salaries')->controller(SalaryController::class)->prefix('salaries')->group(function (): void {
+        Route::get('/', 'index')->name('salaries');
+        Route::post('/', 'store')->middleware('may:pay_people');
+        Route::get('/{id}/file', 'file')->whereUuid('id');
     });
 
     Route::controller(YouController::class)->prefix('you')->group(function (): void {

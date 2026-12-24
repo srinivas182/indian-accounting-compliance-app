@@ -16,7 +16,7 @@ final readonly class ExpenseView
     /** ₹10,000. Checked 22 December 2026; the CA confirms it before launch. */
     private const CASH_A_DAY_PAISE = 1_000_000;
 
-    public function __construct(private CompanyContext $context) {}
+    public function __construct(private CompanyContext $context, private PaymentWarnings $warnings) {}
 
     /** @return array<string, mixed> one line in a list */
     public function line(Expense $expense): array
@@ -52,6 +52,8 @@ final readonly class ExpenseView
             'voucher' => $expense->voucher?->only('id', 'number'),
             'decidedOn' => $expense->decided_at?->timezone('Asia/Kolkata')->format('j M Y, g:i a'),
             'decisionNote' => $expense->decision_note,
+            'warnings' => $expense->cancelled_at === null ? $this->warnings->for($expense) : [],
+            'dueOn' => $expense->due_on?->format('j M Y'),
             'cashWarning' => $this->cashWarning($expense),
             'isOwnMoney' => $expense->paid_from === PaidFrom::Own,
             'addedOn' => $expense->created_at->timezone('Asia/Kolkata')->format('j M Y, g:i a'),
@@ -89,6 +91,8 @@ final readonly class ExpenseView
             'billNumber' => $expense->bill_number ?? '',
             'reference' => $expense->reference ?? '',
             'noBillReason' => $expense->no_bill_reason ?? '',
+            'dueOn' => $expense->due_on?->toDateString() ?? '',
+            'warnings' => $this->warnings->for($expense),
             'isDraft' => $expense->status === ExpenseStatus::Draft,
             'bill' => $expense->bill === null ? null : [
                 ...$expense->bill->only('name', 'mime', 'reading'),

@@ -18,9 +18,9 @@ final readonly class AddStatement
 {
     public function __construct(private LineSorter $sorter, private Matcher $matcher, private History $history) {}
 
-    public function handle(Statement $statement, ReadStatement $read): Statement
+    public function handle(Statement $statement, ReadStatement $read, ?int $closingPaise = null): Statement
     {
-        $new = DB::transaction(function () use ($statement, $read): array {
+        $new = DB::transaction(function () use ($statement, $read, $closingPaise): array {
             $statement = Statement::query()->lockForUpdate()->findOrFail($statement->id);
 
             if ($statement->status !== 'checking' || ! $read->isReadable()) {
@@ -59,7 +59,7 @@ final readonly class AddStatement
             $statement->account->update(['columns' => $read->columns]);
             $statement->update([
                 'status' => 'added', 'from_day' => $read->rows[0]->dated, 'to_day' => $read->rows[count($read->rows) - 1]->dated,
-                'opening_paise' => $read->openingPaise(), 'closing_paise' => $read->closingPaise(), 'balances' => $read->balances, 'new_lines' => count($new),
+                'opening_paise' => $read->openingPaise(), 'closing_paise' => $read->closingPaise() ?? $closingPaise, 'balances' => $read->balances, 'new_lines' => count($new),
             ]);
             $this->history->record('statement.added', $statement, after: ['name' => $statement->account->name, 'lines' => count($new)]);
 

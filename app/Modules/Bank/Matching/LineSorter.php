@@ -37,6 +37,7 @@ final class LineSorter
     private const IN = [
         ['/\b(refund|reversal|reversed|rev|cashback|chargeback)\b/i', Means::Refund],
         ['/\b(int\.?\s*(pd|paid|credit|cr)|interest|credit\s*interest)\b/i', Means::Interest],
+        ['/\b(payment\s*(received|recd|credited)|thank\s*you|card\s*payment|autopay|bbps\s*payment|cc\s*payment)\b/i', Means::Transfer],
         ['/\b(self|own\s*(a\/?c|account)|sweep|fd\s*(closure|closed|matured)|fd\s*prem)\b/i', Means::Transfer],
         ['/\b(loan\s*disb|disbursal|disbursement)\b/i', Means::Loan],
     ];

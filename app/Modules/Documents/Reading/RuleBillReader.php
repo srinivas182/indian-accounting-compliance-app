@@ -38,6 +38,8 @@ final readonly class RuleBillReader implements BillReader
         $gstins = $this->gstins($text);
         $sellers = array_values(array_diff($gstins, array_filter([$ourGstin])));
 
+        [$payTo, $last4] = $this->payTo($text);
+
         return new BillFacts(
             seller: $this->seller($lines),
             sellerGstin: $sellers[0] ?? null,
@@ -47,6 +49,9 @@ final readonly class RuleBillReader implements BillReader
             totalPaise: $this->total($lines),
             gstPaise: $this->gst($lines),
             currency: $this->currency($text),
+            dueOn: $this->due($lines),
+            payToHash: $payTo,
+            payToLast4: $last4,
         );
     }
 
@@ -152,6 +157,38 @@ final readonly class RuleBillReader implements BillReader
         }
 
         return null;
+    }
+
+    /** @param list<string> $lines */
+    private function due(array $lines): ?string
+    {
+        foreach ($lines as $line) {
+            if (preg_match('/\b(due\s*(?:date|on|by)|pay\s*by|payment\s*due|payable\s*by)\b(.*)$/i', $line, $m) === 1) {
+                foreach ($this->dates($m[2]) as $date) {
+                    if ($date->betweenIncluded(now()->subYear(), now()->addYear())) {
+                        return $date->toDateString();
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The bank account on the bill. Kept as a hash, so the number itself is not stored a second time.
+     *
+     * @return array{0: string|null, 1: string|null}
+     */
+    private function payTo(string $text): array
+    {
+        if (preg_match('/\b(?:a\/?c|account)\s*(?:no|number|num|#)?\s*\.?\s*[:\-]?\s*(\d[\d ]{7,20}\d)/i', $text, $m) !== 1) {
+            return [null, null];
+        }
+
+        $number = str_replace(' ', '', $m[1]);
+
+        return [hash_hmac('sha256', $number, (string) config('app.key')), substr($number, -4)];
     }
 
     /** @return list<CarbonImmutable> Indian order: day, month, year */
