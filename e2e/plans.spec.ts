@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { isUsable, people, signIn, startCompany, watchErrors } from './support/checks';
+import { isUsable, signIn, startCompany, watchErrors } from './support/checks';
 
 test('the owner sees the plan, and splits a bill', async ({ page }, info) => {
     const noErrors = watchErrors(page);
@@ -24,7 +24,8 @@ test('the owner sees the plan, and splits a bill', async ({ page }, info) => {
 
 test('our team changes a plan on the HQ page', async ({ page }, info) => {
     const noErrors = watchErrors(page);
-    await signIn(page, people.sunil);
+    // A number of its own, so the sign-in limit of the sample people is not used up.
+    await signIn(page, '9800000030');
     await page.goto('/hq');
     await isUsable(page, info);
     await page.getByRole('button', { name: 'Sample IT Services' }).first().click();
