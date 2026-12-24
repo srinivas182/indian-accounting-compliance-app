@@ -30,6 +30,7 @@ final class SettingsPages
             'approvals' => ['title' => 'Approvals', 'note' => 'What you want to approve yourself', 'table' => 'settings', 'fields' => [
                 ['key' => 'approval_limit_paise', 'label' => 'Ask me above', 'kind' => 'money', 'rules' => ['required', 'integer', 'min:0', 'max:1000000000'], 'help' => 'Smaller expenses are saved at once. You see them in the daily summary.'],
                 ['key' => 'backup_approver', 'label' => 'Use a backup when I do not reply', 'kind' => 'switch', 'rules' => ['required', 'boolean'], 'help' => 'After one day it goes to an accountant, up to the limit you gave them.'],
+                ['key' => 'voucher_always', 'label' => 'Make a voucher also when there is a bill', 'kind' => 'switch', 'rules' => ['required', 'boolean'], 'help' => 'Only if your CA wants a voucher for every payment.'],
             ]],
         ];
     }

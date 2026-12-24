@@ -10,6 +10,7 @@ use App\Modules\Documents\Actions\StoreDocument;
 use App\Modules\Documents\Models\Document;
 use App\Modules\Expenses\Actions\AddBill;
 use App\Modules\Expenses\Enums\ExpenseStatus;
+use App\Modules\Expenses\Events\ExpenseSettled;
 use App\Modules\Expenses\Models\Expense;
 use App\Modules\Expenses\Support\ExpenseView;
 use App\Modules\History\History;
@@ -29,7 +30,7 @@ final readonly class BillController
     public function inbox(ExpenseView $view): Response
     {
         $drafts = Expense::query()->visible()->where('status', ExpenseStatus::Draft)->whereNull('cancelled_at')
-            ->with('payee', 'category', 'adder', 'bill')->oldest()->limit(200)->get();
+            ->with('payee', 'category', 'adder', 'bill', 'voucher')->oldest()->limit(200)->get();
 
         return Inertia::render('expenses/inbox', [
             'drafts' => $drafts->map(fn (Expense $e): array => [...$view->line($e), 'file' => $e->bill?->name, 'reading' => $e->bill?->reading])->all(),
@@ -59,6 +60,7 @@ final readonly class BillController
         $bill = $store->upload($file);
         $bill->update(['reading' => 'done']);
         $expense->update(['bill_id' => $bill->id]);
+        ExpenseSettled::dispatch($expense);
         $history->record('expense.bill_added', $expense, after: ['name' => $expense->payee?->name, 'amount_paise' => $expense->amount_paise]);
 
         return back()->with('done', 'Bill added.');

@@ -23,7 +23,7 @@ beforeEach(function (): void {
 });
 
 it('saves a setting, writes it in history, and can undo it', function (): void {
-    $this->put("{$this->base}/settings/approvals", ['approval_limit_paise' => 250000, 'backup_approver' => true])->assertSessionHasNoErrors();
+    $this->put("{$this->base}/settings/approvals", ['approval_limit_paise' => 250000, 'backup_approver' => true, 'voucher_always' => false])->assertSessionHasNoErrors();
     expect(($this->in)(fn () => app(Settings::class)->int('approval_limit_paise')))->toBe(250000);
 
     $undo = session('undo');
@@ -37,7 +37,7 @@ it('saves a setting, writes it in history, and can undo it', function (): void {
 it('remembers what the setting was on an earlier day', function (): void {
     $before = now();
     $this->travel(1)->days();
-    $this->put("{$this->base}/settings/approvals", ['approval_limit_paise' => 250000, 'backup_approver' => true]);
+    $this->put("{$this->base}/settings/approvals", ['approval_limit_paise' => 250000, 'backup_approver' => true, 'voucher_always' => false]);
 
     expect(($this->in)(fn () => app(Settings::class)->int('approval_limit_paise', $before)))->toBe(100000);
 });
@@ -50,8 +50,8 @@ it('changes company details, and undoes them', function (): void {
 });
 
 it('says when nothing changed, and refuses wrong values', function (): void {
-    $this->put("{$this->base}/settings/approvals", ['approval_limit_paise' => 100000, 'backup_approver' => true])->assertSessionHas('done', 'Nothing changed.');
-    $this->put("{$this->base}/settings/approvals", ['approval_limit_paise' => -1, 'backup_approver' => true])->assertSessionHasErrors('approval_limit_paise');
+    $this->put("{$this->base}/settings/approvals", ['approval_limit_paise' => 100000, 'backup_approver' => true, 'voucher_always' => false])->assertSessionHas('done', 'Nothing changed.');
+    $this->put("{$this->base}/settings/approvals", ['approval_limit_paise' => -1, 'backup_approver' => true, 'voucher_always' => false])->assertSessionHasErrors('approval_limit_paise');
     $this->get("{$this->base}/settings/unknown")->assertNotFound();
 });
 

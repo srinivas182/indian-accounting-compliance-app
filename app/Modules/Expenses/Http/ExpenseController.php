@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Modules\Expenses\Http;
 
+use App\Modules\Approvals\Approvers;
+use App\Modules\Approvals\Models\Comment;
 use App\Modules\Companies\Enums\Ability;
 use App\Modules\Companies\Support\CurrentMember;
 use App\Modules\Expenses\Actions\SaveExpense;
 use App\Modules\Expenses\Enums\ExpenseStatus;
 use App\Modules\Expenses\Enums\PaidFrom;
+use App\Modules\Expenses\Events\ExpenseSettled;
 use App\Modules\Expenses\Models\Category;
 use App\Modules\Expenses\Models\Expense;
 use App\Modules\Expenses\Models\Payee;
@@ -22,6 +25,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -29,7 +33,7 @@ use Inertia\Response;
 
 final readonly class ExpenseController
 {
-    public function __construct(private CurrentMember $member, private ExpenseView $view, private CompanyContext $context, private DuplicateFinder $duplicates) {}
+    public function __construct(private CurrentMember $member, private ExpenseView $view, private CompanyContext $context, private DuplicateFinder $duplicates, private Approvers $approvers) {}
 
     public function index(Request $request): Response
     {
@@ -50,7 +54,7 @@ final readonly class ExpenseController
             'after' => $month->isSameMonth(now('Asia/Kolkata')) ? null : $month->addMonth()->format('Y-m'),
             'search' => $search,
             'totalPaise' => (int) (clone $query)->where('status', ExpenseStatus::Approved)->sum('amount_paise'),
-            'expenses' => $query->with('payee', 'category', 'adder')->orderByDesc('spent_on')->orderByDesc('created_at')->limit(500)->get()->map($this->view->line(...))->all(),
+            'expenses' => $query->with('payee', 'category', 'adder', 'voucher')->orderByDesc('spent_on')->orderByDesc('created_at')->limit(500)->get()->map($this->view->line(...))->all(),
             'drafts' => $this->drafts()->count(),
         ]);
     }
@@ -89,14 +93,19 @@ final readonly class ExpenseController
         $this->stopDuplicate($request, null, $details);
         $expense = $save->handle(new Expense, $details);
 
-        return to_route('expenses.show', [$this->context->requireCompanyId(), $expense->id])->with('done', 'Expense saved.')->with('undo', route('expenses.cancel', [$this->context->requireCompanyId(), $expense->id]));
+        return to_route('expenses.show', [$this->context->requireCompanyId(), $expense->id])->with('done', $expense->status === ExpenseStatus::Waiting ? 'Saved. The owner is asked to approve it.' : 'Expense saved.')->with('undo', route('expenses.cancel', [$this->context->requireCompanyId(), $expense->id]));
     }
 
     public function show(string $company, string $id): Response
     {
-        $expense = Expense::query()->visible()->with('payee', 'category', 'adder', 'bill')->findOrFail($id);
+        $expense = Expense::query()->visible()->with('payee', 'category', 'adder', 'bill', 'voucher')->findOrFail($id);
 
-        return Inertia::render('expenses/show', ['expense' => $this->view->full($expense), 'canEdit' => $this->mayEdit($expense)]);
+        return Inertia::render('expenses/show', [
+            'expense' => $this->view->full($expense),
+            'canEdit' => $this->mayEdit($expense),
+            'canDecide' => $this->approvers->may($this->member->get(), $expense),
+            'comments' => Comment::about($expense),
+        ]);
     }
 
     public function edit(string $company, string $id, CategoryGuesser $guesser): Response
@@ -125,6 +134,7 @@ final readonly class ExpenseController
     {
         $expense = $this->editable($id);
         $expense->update(['cancelled_at' => now()]);
+        ExpenseSettled::dispatch($expense);
         $history->record('expense.cancelled', $expense, after: ['name' => $expense->payee?->name, 'amount_paise' => $expense->amount_paise]);
 
         return to_route('expenses', $company)->with('done', 'Expense cancelled.')->with('undo', route('expenses.restore', [$company, $expense->id]));
@@ -134,6 +144,7 @@ final readonly class ExpenseController
     {
         $expense = $this->editable($id);
         $expense->update(['cancelled_at' => null]);
+        ExpenseSettled::dispatch($expense);
         $history->record('expense.restored', $expense, after: ['name' => $expense->payee?->name, 'amount_paise' => $expense->amount_paise]);
 
         return to_route('expenses.show', [$company, $id])->with('done', 'The expense is back.');
@@ -163,6 +174,20 @@ final readonly class ExpenseController
         if ($duplicate !== null) {
             throw ValidationException::withMessages(['duplicate' => $duplicate->why]);
         }
+    }
+
+    /** "There is no bill": the reason is saved, and a voucher is made. */
+    public function noBill(Request $request, string $company, string $id, History $history): RedirectResponse
+    {
+        $data = $request->validate(['no_bill_reason' => ['required', 'string', 'max:200']], ['no_bill_reason.required' => 'Say why there is no bill.']);
+        $expense = $this->editable($id);
+        DB::transaction(function () use ($expense, $data, $history): void {
+            $expense->update($data);
+            $history->record('expense.no_bill', $expense, after: ['name' => $expense->payee?->name, 'amount_paise' => $expense->amount_paise, 'note' => $data['no_bill_reason']]);
+            ExpenseSettled::dispatch($expense);
+        });
+
+        return back()->with('done', $expense->status === ExpenseStatus::Approved ? 'Voucher made.' : 'Saved. The voucher is made after approval.');
     }
 
     private function mayEdit(Expense $expense): bool

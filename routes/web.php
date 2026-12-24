@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Modules\Approvals\Http\ApprovalController;
+use App\Modules\Approvals\Http\ApprovalLinkController;
 use App\Modules\Companies\Http\ChooseCompany;
 use App\Modules\Companies\Http\SetupController;
 use App\Modules\Companies\Http\ShowCompanyHome;
@@ -14,6 +16,7 @@ use App\Modules\Identity\Http\YouController;
 use App\Modules\People\Http\InviteController;
 use App\Modules\People\Http\PeopleController;
 use App\Modules\Settings\Http\SettingsController;
+use App\Modules\Vouchers\Http\VoucherController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -40,6 +43,11 @@ Route::middleware('auth')->group(function (): void {
 Route::controller(InviteController::class)->middleware('throttle:30,1')->group(function (): void {
     Route::get('/invite/{companyId}/{token}', 'show')->name('invite');
     Route::post('/invite/{companyId}/{token}', 'accept');
+});
+
+Route::controller(ApprovalLinkController::class)->middleware('throttle:30,1')->group(function (): void {
+    Route::get('/approve/{companyId}/{token}', 'show')->name('approval.link');
+    Route::post('/approve/{companyId}/{token}', 'decide');
 });
 
 Route::middleware(['auth', 'company'])->prefix('c/{company}')->group(function (): void {
@@ -80,6 +88,7 @@ Route::middleware(['auth', 'company'])->prefix('c/{company}')->group(function ()
             Route::post('/', 'store');
             Route::get('/{id}/edit', 'edit')->name('expenses.edit')->whereUuid('id');
             Route::put('/{id}', 'update')->whereUuid('id');
+            Route::post('/{id}/no-bill', 'noBill')->whereUuid('id');
             Route::post('/{id}/cancel', 'cancel')->name('expenses.cancel')->whereUuid('id');
             Route::post('/{id}/restore', 'restore')->name('expenses.restore')->whereUuid('id');
         });
@@ -94,6 +103,11 @@ Route::middleware(['auth', 'company'])->prefix('c/{company}')->group(function ()
         });
         Route::get('/expenses/{id}/bill', 'file')->middleware('may:add_expenses,see_all_expenses')->whereUuid('id');
     });
+
+    Route::get('/approvals', [ApprovalController::class, 'index'])->name('approvals');
+    Route::post('/expenses/{id}/decide', [ApprovalController::class, 'decide'])->whereUuid('id');
+    Route::post('/expenses/{id}/comments', [ApprovalController::class, 'comment'])->middleware('throttle:30,1')->whereUuid('id');
+    Route::get('/vouchers/{id}', [VoucherController::class, 'show'])->name('voucher')->whereUuid('id');
 
     Route::controller(YouController::class)->prefix('you')->group(function (): void {
         Route::get('/', 'show')->name('you');

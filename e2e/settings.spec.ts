@@ -8,7 +8,7 @@ test('the owner changes a setting, undoes it and reads the history', async ({ pa
 
     await page.goto(`${home}/settings`);
     await isUsable(page, info);
-    await page.getByRole('link', { name: /Approvals/ }).click();
+    await page.getByRole('link', { name: /Approvals What/ }).click();
     await page.getByLabel('Ask me above').fill('2500');
     await isUsable(page, info);
     await page.getByRole('button', { name: 'Save' }).click();

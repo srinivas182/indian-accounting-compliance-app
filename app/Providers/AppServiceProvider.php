@@ -8,6 +8,8 @@ use App\Modules\Companies\Support\CurrentMember;
 use App\Modules\Documents\Reading\BillReader;
 use App\Modules\Documents\Reading\HelpedBillReader;
 use App\Modules\Documents\Reading\RuleBillReader;
+use App\Modules\Expenses\Events\ExpenseSettled;
+use App\Modules\Vouchers\Listeners\KeepVoucherRight;
 use App\Support\Company\CompanyAwarePostgresConnector;
 use App\Support\Company\CompanyContext;
 use App\Support\India\GstLookup;
@@ -42,6 +44,8 @@ final class AppServiceProvider extends ServiceProvider
         Mail::extend('brevo', fn () => (new BrevoTransportFactory(null, HttpClient::create()))->create(
             new Dsn('brevo+api', 'default', (string) config('services.brevo.key')),
         ));
+
+        Event::listen(ExpenseSettled::class, KeepVoucherRight::class);
 
         // Every background job starts with no company and must choose its own.
         Event::listen(function (JobProcessing $event): void {
