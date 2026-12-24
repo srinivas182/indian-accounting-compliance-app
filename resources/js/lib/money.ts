@@ -25,3 +25,14 @@ export function shortRupees(paise: number): string {
     if (size >= 100_000) return `${sign}₹${trim(size / 100_000, 1)} lakh`;
     return rupees(Math.round(paise / 100) * 100);
 }
+
+const signs: Record<string, string> = { USD: '$', EUR: '€', GBP: '£', AUD: 'A$', CAD: 'C$', SGD: 'S$', AED: 'AED ' };
+
+/** An amount in its own currency, from its smallest unit. */
+export function money(minor: number, currency: string): string {
+    if (currency === 'INR') return rupees(minor);
+    const text = (Math.abs(minor) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return `${minor < 0 ? '−' : ''}${signs[currency] ?? `${currency} `}${text}`;
+}
+
+export const signOf = (currency: string): string => (currency === 'INR' ? '₹' : (signs[currency] ?? currency).trim());

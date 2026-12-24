@@ -14,6 +14,9 @@ use App\Modules\Expenses\Http\ExpenseController;
 use App\Modules\History\Http\HistoryController;
 use App\Modules\Identity\Http\SignInController;
 use App\Modules\Identity\Http\YouController;
+use App\Modules\Invoices\Http\CustomerController;
+use App\Modules\Invoices\Http\InvoiceController;
+use App\Modules\Invoices\Http\PublicInvoiceController;
 use App\Modules\People\Http\InviteController;
 use App\Modules\People\Http\PeopleController;
 use App\Modules\Settings\Http\SettingsController;
@@ -48,6 +51,8 @@ Route::controller(InviteController::class)->middleware('throttle:30,1')->group(f
 });
 
 Route::post('/hooks/brevo-email/{secret}', ReceiveEmail::class)->middleware('throttle:300,1');
+
+Route::get('/i/{companyId}/{token}', PublicInvoiceController::class)->middleware('throttle:30,1')->name('invoice.public');
 
 Route::controller(ApprovalLinkController::class)->middleware('throttle:30,1')->group(function (): void {
     Route::get('/approve/{companyId}/{token}', 'show')->name('approval.link');
@@ -120,6 +125,29 @@ Route::middleware(['auth', 'company'])->prefix('c/{company}')->group(function ()
         Route::get('/{id}', 'person')->name('staff-money.person')->whereUuid('id');
         Route::post('/{id}/pay', 'pay')->whereUuid('id');
         Route::post('/{id}/advance', 'advance')->whereUuid('id');
+    });
+
+    Route::middleware('may:see_invoices')->prefix('invoices')->controller(InvoiceController::class)->group(function (): void {
+        Route::get('/', 'index')->name('invoices');
+        Route::get('/customers', [CustomerController::class, 'index'])->name('customers');
+        Route::middleware('may:make_invoices')->group(function (): void {
+            Route::get('/suggest-code', 'suggestCode');
+            Route::post('/customers', [CustomerController::class, 'store']);
+            Route::put('/customers/{id}', [CustomerController::class, 'update'])->whereUuid('id');
+            Route::get('/new', 'create')->name('invoices.new');
+            Route::post('/', 'store');
+            Route::get('/{id}/edit', 'edit')->name('invoices.edit')->whereUuid('id');
+            Route::put('/{id}', 'update')->whereUuid('id');
+            Route::delete('/{id}', 'destroy')->whereUuid('id');
+            Route::post('/{id}/final', 'makeFinal')->whereUuid('id');
+            Route::post('/{id}/send', 'send')->middleware('throttle:30,1')->whereUuid('id');
+            Route::post('/{id}/sent', 'markSent')->whereUuid('id');
+            Route::post('/{id}/note', 'note')->whereUuid('id');
+            Route::post('/{id}/receive', 'receive')->whereUuid('id');
+            Route::post('/receipts/{id}/cancel', 'cancelReceipt')->name('invoices.receipt.cancel')->whereUuid('id');
+        });
+        Route::get('/{id}', 'show')->name('invoices.show')->whereUuid('id');
+        Route::get('/{id}/pdf', 'pdf')->whereUuid('id');
     });
 
     Route::controller(YouController::class)->prefix('you')->group(function (): void {
