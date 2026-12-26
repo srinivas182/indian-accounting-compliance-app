@@ -98,7 +98,7 @@ final readonly class PayAdvice
             $tips[] = 'Tax (TDS) may have to be cut before you pay. Ask your CA first.';
         }
 
-        $for = $category === null ? '' : ', '.lcfirst($category->name);
+        $for = $category === null ? '' : ' for '.lcfirst($category->name);
 
         return 'Before you pay '.Rupees::format($amount).($plan->payee === null ? '' : " to {$plan->payee}")."{$for}:\n\n".implode("\n\n", array_map(fn (int $n, string $tip): string => ($n + 1).". {$tip}", array_keys($tips), $tips))."\n\nTell me when it is paid.";
     }
