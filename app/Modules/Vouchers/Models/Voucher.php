@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
  * @property string $expense_id
  * @property string $number
  * @property Carbon $dated
+ * @property Carbon $created_at
  * @property array<string, string|null> $shows
  * @property Carbon|null $ended_at
  * @property string|null $ended_why

@@ -40,7 +40,7 @@ final class SendDailyNote implements ShouldQueue
                 $messenger->toPerson($person->user, new Message(
                     template: 'update', title: "Today at {$company}", lines: array_map(fn (array $w): string => $w['text'].'.', array_slice($list, 0, 6)), button: 'Start',
                     url: url("/c/{$this->companyId}".(count($list) === 1 ? $list[0]['path'] : '')),
-                ));
+                ), inApp: false);
             }
         });
     }

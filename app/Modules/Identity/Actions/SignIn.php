@@ -40,7 +40,7 @@ final readonly class SignIn
         $request->session()->put('device_id', $device->id);
 
         Cookie::queue($remember
-            ? Cookie::make(Device::COOKIE, $token, Device::REMEMBER_DAYS * 24 * 60, httpOnly: true, sameSite: 'lax')
+            ? Device::cookie($token)
             : Cookie::forget(Device::COOKIE));
 
         $this->writeHistory($user, $device);

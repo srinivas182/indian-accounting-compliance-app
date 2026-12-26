@@ -20,7 +20,7 @@ interface Props {
 /** Says what happened and gives one way to fix it. */
 export function Message({ look = 'info', title, children, action }: Props) {
     return (
-        <div role={look === 'bad' ? 'alert' : 'status'} className={`flex gap-3 rounded-xl p-4 ${looks[look].box}`}>
+        <div role={look === 'bad' ? 'alert' : 'status'} className={`flex gap-3 rounded-2xl p-4 ${looks[look].box}`}>
             <Icon name={looks[look].icon} className="mt-0.5 size-6" />
             <div>
                 <p className="text-lg font-bold">{title}</p>
@@ -34,7 +34,7 @@ export function Message({ look = 'info', title, children, action }: Props) {
 /** An empty screen always shows the next step. */
 export function Empty({ title, children, action }: Omit<Props, 'look'>) {
     return (
-        <div className="rounded-xl border border-dashed border-edge p-8 text-center">
+        <div className="rounded-2xl border-2 border-dashed border-edge/50 bg-white p-8 text-center">
             <p className="text-lg font-bold">{title}</p>
             {children && <div className="mt-1 text-muted">{children}</div>}
             {action && <div className="mt-4">{action}</div>}

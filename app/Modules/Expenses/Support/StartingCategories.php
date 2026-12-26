@@ -31,7 +31,7 @@ final class StartingCategories
             'training' => ['Training', 'training course udemy coursera workshop certification'],
         ],
         'Office supplies' => [
-            'stationery' => ['Stationery', 'stationery paper pen notebook files'],
+            'stationery' => ['Stationery', 'stationery stationary paper pen notebook files'],
             'printing' => ['Printing', 'printing print xerox photocopy visiting-cards'],
             'courier' => ['Courier', 'courier dtdc bluedart delhivery speed-post india-post porter dunzo'],
             'small_equipment' => ['Small equipment', 'mouse keyboard cable charger adapter headset'],

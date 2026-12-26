@@ -25,6 +25,7 @@ use App\Modules\Invoices\Http\InvoiceController;
 use App\Modules\Invoices\Http\PublicInvoiceController;
 use App\Modules\Invoices\Http\ReceiptController;
 use App\Modules\Months\Http\MonthController;
+use App\Modules\Notices\Http\NoticeController;
 use App\Modules\Packs\Http\PackController;
 use App\Modules\People\Http\InviteController;
 use App\Modules\People\Http\PeopleController;
@@ -252,6 +253,11 @@ Route::middleware(['auth', 'company', 'plan'])->prefix('c/{company}')->group(fun
     });
 
     Route::post('/ask', AskController::class)->middleware('throttle:60,1');
+
+    Route::controller(NoticeController::class)->prefix('notices')->group(function (): void {
+        Route::get('/', 'index');
+        Route::post('/{id}/hide', 'hide')->whereUuid('id');
+    });
 
     Route::middleware('may:pay_people')->controller(ToPayController::class)->prefix('to-pay')->group(function (): void {
         Route::get('/', 'index')->name('to-pay');

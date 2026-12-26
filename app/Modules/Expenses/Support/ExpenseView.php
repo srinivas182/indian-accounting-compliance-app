@@ -13,9 +13,6 @@ use App\Support\Company\CompanyContext;
 /** The shapes the screens get. Amounts stay in paise. */
 final readonly class ExpenseView
 {
-    /** ₹10,000. Checked 22 December 2026; the CA confirms it before launch. */
-    private const CASH_A_DAY_PAISE = 1_000_000;
-
     public function __construct(private CompanyContext $context, private PaymentWarnings $warnings) {}
 
     /** @return array<string, mixed> one line in a list */
@@ -49,24 +46,16 @@ final readonly class ExpenseView
             'billNumber' => $expense->bill_number,
             'noBillReason' => $expense->no_bill_reason,
             'bill' => $expense->bill?->only('name', 'mime'),
-            'voucher' => $expense->voucher?->only('id', 'number'),
+            'voucher' => $expense->voucher === null ? null : [...$expense->voucher->only('id', 'number'), 'madeOn' => $expense->voucher->created_at->timezone('Asia/Kolkata')->toDateString()],
             'decidedOn' => $expense->decided_at?->timezone('Asia/Kolkata')->format('j M Y, g:i a'),
             'decisionNote' => $expense->decision_note,
             'warnings' => $expense->cancelled_at === null ? $this->warnings->for($expense) : [],
             'dueOn' => $expense->due_on?->format('j M Y'),
-            'cashWarning' => $this->cashWarning($expense),
+            'cashWarning' => CashADay::isTooMuch($expense),
             'isOwnMoney' => $expense->paid_from === PaidFrom::Own,
             'addedOn' => $expense->created_at->timezone('Asia/Kolkata')->format('j M Y, g:i a'),
             'cancelled' => $expense->cancelled_at !== null,
         ];
-    }
-
-    /** Cash above the limit to one person in one day may not be allowed as an expense for tax. */
-    private function cashWarning(Expense $expense): bool
-    {
-        return ($expense->paid_how === 'cash' || $expense->paid_from === PaidFrom::Advance) && $expense->payee_id !== null && $expense->spent_on !== null
-            && Expense::query()->where('payee_id', $expense->payee_id)->whereDate('spent_on', $expense->spent_on)->whereNull('cancelled_at')
-                ->where(fn ($q) => $q->where('paid_how', 'cash')->orWhere('paid_from', PaidFrom::Advance))->sum('amount_paise') > self::CASH_A_DAY_PAISE;
     }
 
     /** Only a company with a GST number can lose the credit. */

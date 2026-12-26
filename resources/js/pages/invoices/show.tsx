@@ -46,7 +46,7 @@ export default function ShowInvoice({ invoice, paper, problems, canMake, today, 
             title={invoice.number ?? 'Check the invoice'}
             note={invoice.customer}
             action={
-                <a href={`${url}/pdf`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-[10px] border border-edge px-4 font-semibold hover:bg-soft">
+                <a href={`${url}/pdf`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-xl border border-edge px-4 font-semibold hover:bg-soft">
                     Open PDF<span className="sr-only"> in a new tab</span>
                 </a>
             }
@@ -178,7 +178,7 @@ function ForeignDetails({ receipt, mayChange }: { receipt: Props['receipts'][num
             )}
             {mayChange && (
                 <>
-                    <label className="inline-flex min-h-11 cursor-pointer items-center rounded-[10px] border border-edge px-4 font-semibold hover:bg-soft has-focus-visible:outline-3 has-focus-visible:outline-focus">
+                    <label className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-edge px-4 font-semibold hover:bg-soft has-focus-visible:outline-3 has-focus-visible:outline-focus">
                         <input
                             type="file"
                             accept="image/jpeg,image/png,application/pdf"

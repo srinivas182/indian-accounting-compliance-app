@@ -9,7 +9,7 @@ export function BillPicture({ url, bill, busy = false }: Props) {
     const isPdf = bill.mime === 'application/pdf';
 
     return (
-        <figure className="overflow-hidden rounded-xl border border-line bg-soft">
+        <figure className="overflow-hidden rounded-2xl border border-line bg-soft">
             {isPdf && busy ? (
                 <div className="grid h-64 place-items-center text-muted">Opening the PDF</div>
             ) : (

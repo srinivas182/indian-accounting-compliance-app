@@ -25,7 +25,7 @@ export function Select({ label, options = [], groups = [], help, error, empty, c
                 id={id}
                 aria-invalid={error ? true : undefined}
                 aria-describedby={note ? `${id}-note` : undefined}
-                className={`mt-1 min-h-12 w-full rounded-[10px] border bg-white px-3 text-lg ${error ? 'border-2 border-bad' : 'border-edge'}`}
+                className={`mt-1 min-h-12 w-full rounded-xl border bg-white px-3 text-lg ${error ? 'border-2 border-bad' : 'border-edge'}`}
                 {...rest}
             >
                 {empty !== undefined && <option value="">{empty}</option>}

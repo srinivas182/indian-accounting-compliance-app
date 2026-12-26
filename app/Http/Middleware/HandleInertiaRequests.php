@@ -9,6 +9,7 @@ use App\Modules\Companies\Models\Company;
 use App\Modules\Companies\Models\Membership;
 use App\Modules\Companies\Support\CurrentMember;
 use App\Modules\Companies\Support\Menu;
+use App\Modules\Notices\Notices;
 use App\Modules\Plans\PlanState;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -62,6 +63,7 @@ final class HandleInertiaRequests extends Middleware
             'role' => $membership->role->label(),
             'can' => array_map(fn ($ability) => $ability->value, $membership->abilities()),
             'preview' => $member->isPreview(),
+            'notices' => $member->isPreview() ? 0 : count(app(Notices::class)->for($member->userId())),
             'planNote' => $this->planNote($membership),
             'menu' => app(Menu::class)->for($membership),
         ];

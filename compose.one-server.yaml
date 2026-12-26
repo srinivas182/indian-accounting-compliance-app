@@ -1,0 +1,25 @@
+# Everything on one server, to try the app on your own web address. docker/install.sh uses it.
+# The data is only on this server: switch on daily backups of the whole server with your provider.
+x-files: &files
+  depends_on: [redis, postgres]
+  volumes: ['documents:/app/storage/app']
+
+services:
+  web:
+    depends_on: [redis, postgres]
+    volumes: ['certificates:/data', 'documents:/app/storage/app']
+  worker: *files
+  timer: *files
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run docker/install.sh}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?Run docker/install.sh}
+      DB_PASSWORD: ${DB_PASSWORD:?Run docker/install.sh}
+    volumes: ['database:/var/lib/postgresql/data', './docker/one-server-db.sh:/docker-entrypoint-initdb.d/start.sh:ro']
+    healthcheck: { test: ['CMD-SHELL', 'pg_isready -U postgres -d accounts'], interval: 5s, timeout: 5s, retries: 20 }
+
+volumes:
+  documents:
+  database:

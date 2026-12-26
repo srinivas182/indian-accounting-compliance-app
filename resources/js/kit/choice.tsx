@@ -25,7 +25,7 @@ export function Choice<T extends string>({ label, options, value, onChange, erro
                 {options.map((option) => (
                     <label
                         key={option.value}
-                        className="flex min-h-12 grow cursor-pointer flex-col justify-center rounded-[10px] border border-edge bg-white px-4 py-2 has-checked:border-brand has-checked:bg-brand-soft has-checked:shadow-[inset_0_0_0_1px_var(--color-brand)] has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
+                        className="flex min-h-12 grow cursor-pointer flex-col justify-center rounded-xl border border-edge bg-white px-4 py-2 has-checked:border-brand has-checked:bg-brand-soft has-checked:shadow-[inset_0_0_0_1px_var(--color-brand)] has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
                     >
                         <input type="radio" name={name} checked={value === option.value} onChange={() => onChange(option.value)} className="sr-only" />
                         <span className="font-semibold">{option.label}</span>

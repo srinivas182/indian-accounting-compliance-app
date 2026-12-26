@@ -184,7 +184,7 @@ function CostForm({ line, categories, url }: Props & { url: string }) {
             />
             {proof === 'file' && (
                 <div>
-                    <label className="inline-flex min-h-12 cursor-pointer items-center rounded-[10px] border border-edge px-4 font-semibold hover:bg-soft has-focus-visible:outline-3 has-focus-visible:outline-focus">
+                    <label className="inline-flex min-h-12 cursor-pointer items-center rounded-xl border border-edge px-4 font-semibold hover:bg-soft has-focus-visible:outline-3 has-focus-visible:outline-focus">
                         <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" onChange={(event) => setData('file', event.target.files?.[0] ?? null)} />
                         {data.file ? data.file.name : 'Choose a photo or PDF'}
                     </label>

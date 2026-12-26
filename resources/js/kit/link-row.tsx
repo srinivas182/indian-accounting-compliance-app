@@ -21,7 +21,7 @@ export function LinkRow({ href, title, note, end }: { href: string; title: strin
 
 /** A link that looks like a button, for moving to a page or downloading a file. */
 export function LinkAsButton({ href, look = 'plain', download = false, children }: { href: string; look?: 'main' | 'plain'; download?: boolean; children: ReactNode }) {
-    const style = `inline-flex min-h-11 items-center justify-center rounded-[10px] border px-4 font-semibold ${look === 'main' ? 'border-brand bg-brand text-white hover:bg-brand-dark' : 'border-edge bg-white text-ink hover:bg-soft'}`;
+    const style = `inline-flex min-h-11 items-center justify-center rounded-xl border px-4 font-semibold ${look === 'main' ? 'border-brand bg-brand text-white hover:bg-brand-dark' : 'border-edge bg-white text-ink hover:bg-soft'}`;
     return download ? (
         <a href={href} download className={style}>
             {children}

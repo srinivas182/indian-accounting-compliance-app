@@ -20,7 +20,7 @@ export function CodeField({ label, value, onChange, error, length = 6 }: Props) 
             <label htmlFor={id} className="font-medium">
                 {label}
             </label>
-            <div className="relative mt-1 rounded-[10px] focus-within:outline-3 focus-within:outline-offset-4 focus-within:outline-focus">
+            <div className="relative mt-1 rounded-xl focus-within:outline-3 focus-within:outline-offset-4 focus-within:outline-focus">
                 <input
                     id={id}
                     value={value}
@@ -35,7 +35,7 @@ export function CodeField({ label, value, onChange, error, length = 6 }: Props) 
                     {Array.from({ length }, (_, place) => (
                         <span
                             key={place}
-                            className={`grid h-14 min-w-0 flex-1 place-items-center rounded-[10px] border text-2xl font-bold ${error ? 'border-bad bg-bad-soft' : place === value.length ? 'border-2 border-brand' : 'border-edge'}`}
+                            className={`grid h-14 min-w-0 flex-1 place-items-center rounded-xl border text-2xl font-bold ${error ? 'border-bad bg-bad-soft' : place === value.length ? 'border-2 border-brand' : 'border-edge'}`}
                         >
                             {value[place]}
                         </span>

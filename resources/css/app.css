@@ -4,21 +4,31 @@
 /* One place for the look. Every colour pair here passes 4.5:1 for text. */
 @theme {
     --font-sans: 'Anek Latin Variable', system-ui, sans-serif;
-    --color-ink: #12141a;
-    --color-muted: #555b6c;
-    --color-line: #e2e5ed;
-    --color-edge: #868da1;
-    --color-soft: #f5f6fa;
-    --color-focus: #5b78ff;
-    --color-brand: #2146e8;
-    --color-brand-dark: #1737b5;
-    --color-brand-soft: #e8edff;
+    --color-ink: #1a1838;
+    --color-muted: #57566f;
+    --color-line: #e4e2f0;
+    --color-edge: #8784a3;
+    --color-soft: #f3f2fb;
+    --color-canvas: #f1f0fa;
+    --color-night: #211a6b;
+    --color-marigold: #ffb629;
+    --color-marigold-soft: #fff1d2;
+    --color-focus: #7a6bff;
+    --color-brand: #4131d6;
+    --color-brand-dark: #2f21ab;
+    --color-brand-soft: #e7e4ff;
     --color-good: #08673e;
     --color-good-soft: #e0f5ea;
     --color-warn: #7a4800;
     --color-warn-soft: #ffeecf;
     --color-bad: #a8231b;
     --color-bad-soft: #fde7e5;
+}
+
+/* The torn end of a paper bill. Only for what a person must decide, and for the main number. */
+@utility torn {
+    padding-bottom: calc(1.25rem + 8px);
+    mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%;
 }
 
 @layer base {

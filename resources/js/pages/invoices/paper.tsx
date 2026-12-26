@@ -26,7 +26,7 @@ export interface Paper {
 /** The invoice as the customer will read it. The PDF is made from the same values. */
 export function PaperView({ paper }: { paper: Paper }) {
     return (
-        <article className="rounded-xl border border-line bg-white p-4 shadow-sm sm:p-7">
+        <article className="rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-7">
             <div className="flex flex-wrap justify-between gap-4">
                 <div className="min-w-0">
                     <p className="text-xl font-bold">{paper.seller.name}</p>

@@ -14,6 +14,7 @@ interface SharedProps {
         role: string;
         can: string[];
         preview: boolean;
+        notices: number;
         planNote: string | null;
         menu: MenuItem[];
     };
@@ -101,7 +102,7 @@ export function Page({ title, note, action, children }: Props) {
                 </div>
                 {children}
             </div>
-            {!shell.preview && <AskMe company={shell.company.id} />}
+            {!shell.preview && <AskMe company={shell.company.id} waiting={shell.notices} />}
             <Toast
                 text={toast?.text ?? null}
                 onDone={hide}

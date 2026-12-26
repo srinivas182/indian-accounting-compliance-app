@@ -168,7 +168,7 @@ it('sends the invoice, and the link shows only that one', function (): void {
     $this->post('/sign-out');
     $public = route('invoice.public', ['companyId' => $this->office->company->id, 'token' => ($this->fresh)($invoice)->public_token]);
     $this->get($public)->assertOk()->assertHeader('Content-Type', 'application/pdf');
-    $this->get(substr($public, 0, -1).'x')->assertNotFound();
+    $this->get(substr($public, 0, -1).(str_ends_with($public, 'x') ? 'y' : 'x'))->assertNotFound();
 });
 
 it('settles with TDS and part payments', function (): void {

@@ -21,7 +21,7 @@ export interface ExpenseFull extends ExpenseLine {
     billNumber: string | null;
     noBillReason: string | null;
     bill: { name: string; mime: string } | null;
-    voucher: { id: string; number: string } | null;
+    voucher: { id: string; number: string; madeOn: string } | null;
     decidedOn: string | null;
     decisionNote: string | null;
     cashWarning: boolean;

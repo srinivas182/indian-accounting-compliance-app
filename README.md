@@ -3,7 +3,9 @@
 Bills, vouchers, invoices, bank matching and a monthly pack for the CA. Built for small Indian companies.
 PakkaBill is a working name.
 
-**Status:** built up to Sprint 11, and not used with real data yet.
+**Status:** all planned sprints are built. Not used with real data yet.
+
+To try it on your own web address, read [one server](docs/run/one-server.md).
 
 ## Run it on your computer
 

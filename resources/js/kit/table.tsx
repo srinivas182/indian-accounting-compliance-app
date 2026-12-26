@@ -22,13 +22,13 @@ export function Table<Row>({ title, columns, rows, rowKey, empty }: Props<Row>) 
     if (rows.length === 0) return <>{empty}</>;
 
     return (
-        <div className="overflow-hidden rounded-xl border border-line bg-white">
+        <div className="overflow-hidden rounded-2xl bg-white">
             <table className="block w-full border-collapse md:table">
                 <caption className="sr-only">{title}</caption>
                 <thead className="sr-only md:not-sr-only md:table-header-group">
                     <tr>
                         {columns.map((column) => (
-                            <th key={column.key} scope="col" className={`border-b border-line px-4 py-2.5 font-semibold text-muted ${column.number ? 'text-right' : 'text-left'}`}>
+                            <th key={column.key} scope="col" className={`border-b border-line bg-brand-soft/50 px-4 py-3 font-semibold text-muted ${column.number ? 'text-right' : 'text-left'}`}>
                                 {column.title}
                             </th>
                         ))}
