@@ -18,6 +18,7 @@ use App\Modules\Expenses\Events\ExpenseSettled;
 use App\Modules\Expenses\Models\Category;
 use App\Modules\Expenses\Models\Expense;
 use App\Modules\Expenses\Models\Payee;
+use App\Modules\Expenses\Support\CashADay;
 use App\Modules\Expenses\Support\CategoryGuesser;
 use App\Modules\Expenses\Support\DuplicateFinder;
 use App\Modules\Expenses\Support\TypedExpense;
@@ -29,6 +30,7 @@ use App\Modules\Questions\Models\Question;
 use App\Support\Money\Rupees;
 use Carbon\CarbonImmutable;
 use DomainException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
@@ -45,7 +47,7 @@ final readonly class Bot
 
     public function __construct(
         private CurrentMember $member, private Questions $questions, private CategoryGuesser $guesser, private SaveExpense $save, private CancelExpense $cancel,
-        private AddBill $addBill, private StoreDocument $store, private DuplicateFinder $duplicates, private Decide $decide, private History $history, private AskQuestion $ask, private PlanState $plan,
+        private AddBill $addBill, private StoreDocument $store, private DuplicateFinder $duplicates, private Decide $decide, private History $history, private AskQuestion $ask, private PlanState $plan, private PayAdvice $advice,
     ) {}
 
     public function answer(Incoming $in, Talk $talk): Reply
@@ -82,22 +84,60 @@ final readonly class Bot
             return $this->hello();
         }
 
+        $text = TypedExpense::plainDigits($text);
         $isQuestion = preg_match('/\?\s*$|^(how|what|who|which|show|when|did|do|does|is|are|any|tell|kitna|kya)\b/i', $text) === 1;
 
         if ($talk->step !== null && ($reply = $this->typed($text, $isQuestion, $talk)) !== null) {
             return $reply;
         }
 
-        $typed = TypedExpense::read($text, $this->guesser);
+        $hasNoBill = PayAdvice::hasNoBill($text);
+        $isBefore = PayAdvice::isBefore($text);
+        $typed = TypedExpense::read($isBefore || $hasNoBill ? PayAdvice::facts($text) : $text, $this->guesser);
+
+        // "I need to pay 12000 to Kishore, he cannot give a bill": advice comes before the money goes.
+        if ($isBefore && $typed->amountPaise !== null && $typed->amountPaise > 0) {
+            return $this->before($typed, $hasNoBill, PayAdvice::isSplit($text), $talk);
+        }
+
+        if (PayAdvice::isSplit($text) && ($isQuestion || $talk->plan !== null || $typed->amountPaise === null || $typed->amountPaise < 1000)) {
+            return new Reply($this->advice->split(), $talk->plan === null ? [] : $this->planButtons());
+        }
+
         $subject = $this->questions->subject($text);
+        $isYesterday = preg_match('/\byesterday\b/i', $text) === 1;
+        $heard = null;
         $saysPaid = preg_match('/^\s*(₹|rs\b|\d)|\b(paid|spent|gave|bought|for)\b/iu', $text) === 1;
 
         if ($typed->amountPaise !== null && $typed->amountPaise > 0 && ! $isQuestion && ($saysPaid || $subject === null)) {
-            return $this->start($typed, $text, $talk);
+            // "राजू को ऑटो के लिए 350 दिए": our rules read the amount, and the helper finds who and what for.
+            $isUnclear = $typed->categoryId === null && (preg_match('/[^\x00-\x7F₹“”‘’–]/u', $text) === 1 || preg_match('/\b(paid|spent|gave|bought|for|to|at)\b/i', $text) !== 1);
+            $heard = $isUnclear ? $this->understand($text) : null;
+
+            if ($heard !== null && $heard['subject'] === 'before_paying') {
+                return $this->before($this->fuller($typed, $heard, $text), $hasNoBill || $heard['hasNoBill'], false, $talk);
+            }
+
+            if ($heard === null || $heard['subject'] === 'payment') {
+                return $this->start($this->fuller($typed, $heard, $text), $isYesterday || ($heard['isYesterday'] ?? false), $talk, $hasNoBill || ($heard['hasNoBill'] ?? false));
+            }
         }
 
         if ($subject === null) {
-            [$subject, $text] = $this->understand($text);
+            $heard ??= $this->understand($text);
+
+            // Without an amount there is nothing to advise on yet.
+            if ($heard !== null && $heard['subject'] === 'before_paying') {
+                return $typed->amountPaise > 0 ? $this->before($this->fuller($typed, $heard, $text), $hasNoBill || $heard['hasNoBill'], false, $talk) : new Reply('How much is it, and who gets it? For example: “Can I pay 12000 to Kishore for stationery?”');
+            }
+
+            if ($heard !== null && $heard['subject'] === 'payment') {
+                return $this->start($this->fuller($typed, $heard, $text), $isYesterday || $heard['isYesterday'], $talk, $hasNoBill || $heard['hasNoBill']);
+            }
+
+            if ($heard !== null) {
+                [$subject, $text] = [$heard['subject'], $heard['words']];
+            }
         }
 
         if ($subject === null) {
@@ -158,7 +198,33 @@ final readonly class Bot
         return $this->next($draft, $talk);
     }
 
-    private function start(TypedExpense $typed, string $text, Talk $talk): Reply
+    private function before(TypedExpense $typed, bool $hasNoBill, bool $wantsSplit, Talk $talk): Reply
+    {
+        $talk->plan = ['amount' => $typed->amountPaise, 'payee' => $typed->payee, 'purpose' => $typed->purpose, 'category' => $typed->categoryId, 'no_bill' => $hasNoBill];
+
+        return new Reply($this->advice->before($typed, $hasNoBill, $wantsSplit), $this->planButtons());
+    }
+
+    /** @return list<array{id: string, title: string}> */
+    private function planButtons(): array
+    {
+        return $this->member->may(Ability::AddExpenses) ? [['id' => 'plan:upi', 'title' => 'Paid by UPI'], ['id' => 'plan:bank', 'title' => 'Paid by bank'], ['id' => 'plan:later', 'title' => 'Save to pay later']] : [];
+    }
+
+    private function fromPlan(string $how, Talk $talk): Reply
+    {
+        $plan = $talk->plan;
+
+        if ($plan === null || ! in_array($how, ['upi', 'bank', 'later'], true)) {
+            return new Reply('This is some time ago. Type it again, such as “paid 12000 to Kishore for stationery by UPI”.');
+        }
+
+        $talk->plan = null;
+
+        return $this->start(new TypedExpense($plan['amount'], $plan['payee'], $plan['purpose'], $how === 'later' ? null : $how, $plan['category']), false, $talk, $plan['no_bill'] && $how !== 'later', $how === 'later');
+    }
+
+    private function start(TypedExpense $typed, bool $isYesterday, Talk $talk, bool $hasNoBill = false, bool $isLater = false): Reply
     {
         if (! $this->member->may(Ability::AddExpenses)) {
             return new Reply('You can look and ask here, but not add expenses.', $this->buttons());
@@ -169,8 +235,9 @@ final readonly class Bot
         }
 
         $draft = Expense::create([
+            'no_bill_reason' => $hasNoBill ? 'The shop gave no bill' : null, 'paid_from' => $isLater ? PaidFrom::NotPaid : null,
             'added_by' => $this->member->userId(), 'came_from' => $talk->channel, 'amount_paise' => $typed->amountPaise, 'purpose' => $typed->purpose, 'category_id' => $typed->categoryId, 'paid_how' => $typed->paidHow,
-            'payee_id' => $typed->payee === null ? null : Payee::named($typed->payee)->id, 'spent_on' => preg_match('/\byesterday\b/i', $text) === 1 ? now('Asia/Kolkata')->subDay()->toDateString() : now('Asia/Kolkata')->toDateString(),
+            'payee_id' => $typed->payee === null ? null : Payee::named($typed->payee)->id, 'spent_on' => $isYesterday ? now('Asia/Kolkata')->subDay()->toDateString() : now('Asia/Kolkata')->toDateString(),
         ]);
 
         return $this->next($draft, $talk);
@@ -201,6 +268,28 @@ final readonly class Bot
         }
 
         return $this->next($draft, $talk);
+    }
+
+    /**
+     * Several bills at once are read in the background, and finished on the page for bills.
+     *
+     * @param  list<UploadedFile>  $files
+     */
+    public function several(array $files): Reply
+    {
+        if (! $this->member->may(Ability::AddExpenses)) {
+            return new Reply('You can look and ask here, but not add bills.', $this->buttons());
+        }
+
+        if ($this->plan->isReadOnly()) {
+            return new Reply($this->plan->why());
+        }
+
+        foreach ($files as $file) {
+            $this->addBill->handle($this->store->upload($file), $this->member->userId(), 'website');
+        }
+
+        return new Reply('I have '.count($files).' bills and I am reading them. Check each one, then save it.', url: $this->url('/bills'), urlLabel: 'Check the bills');
     }
 
     /** Asks for the first thing that is missing, and saves when nothing is. */
@@ -251,10 +340,14 @@ final readonly class Bot
         $expense = $this->save->handle($draft, ['payee' => (string) $draft->payee?->name]);
         $talk->done();
         $talk->last = $expense->id;
-        $needsBill = $expense->bill_id === null;
+        $voucher = $expense->load('voucher')->voucher?->number;
+        $hasReason = $expense->bill_id === null && filled($expense->no_bill_reason);
+        $needsBill = $expense->bill_id === null && ! $hasReason;
 
         return new Reply(implode("\n", array_filter([
             ($expense->status === ExpenseStatus::Waiting ? 'Sent for approval: ' : 'Saved: ').$this->short($expense).'.',
+            $hasReason ? ($voucher === null ? 'The voucher is made after approval.' : "Voucher {$voucher} is made for the full amount.").' Add a photo of a signed note if you can.' : null,
+            CashADay::isTooMuch($expense) ? "\nTake care: this is more than ₹10,000 in cash to one person in a day. It is usually not allowed as an expense for tax. Next time pay by UPI or bank." : null,
             $needsBill ? "\nSend a photo of the bill now, or say there is none." : null,
         ])), [
             ...($needsBill && $expense->paid_from !== PaidFrom::NotPaid ? [['id' => "nobill:{$expense->id}", 'title' => 'There is no bill']] : []),
@@ -268,6 +361,10 @@ final readonly class Bot
 
         if ($do === 'ask') {
             return isset(Questions::SUBJECTS[$id]) ? $this->questions->answer($id, '') : $this->hello();
+        }
+
+        if ($do === 'plan') {
+            return $this->fromPlan($id, $talk);
         }
 
         if (! Str::isUuid($id)) {
@@ -543,12 +640,12 @@ final readonly class Bot
      * Only when our own rules do not know the question, and only if the owner of this app switched it on.
      * The number itself always comes from the database, with the same checks.
      *
-     * @return array{0: string|null, 1: string}
+     * @return array{subject: string, words: string, payee: string|null, for: string, how: string|null, isYesterday: bool, hasNoBill: bool}|null
      */
-    private function understand(string $text): array
+    private function understand(string $text): ?array
     {
         if (config('services.bot.ai') !== true || mb_strlen($text) < 4) {
-            return [null, $text];
+            return null;
         }
 
         try {
@@ -556,13 +653,38 @@ final readonly class Bot
         } catch (Throwable $e) {
             report($e);
 
-            return [null, $text];
+            return null;
         }
 
-        $word = fn (string $key): string => is_string($answer[$key] ?? null) ? trim((string) preg_replace('/[^\pL\pN .&-]+/u', ' ', mb_substr($answer[$key], 0, 60))) : '';
-        $subject = $word('subject');
+        $word = fn (string $key): string => is_string($answer[$key] ?? null) ? trim((string) preg_replace('/[^\pL\pM\pN .&-]+/u', ' ', mb_substr($answer[$key], 0, 60))) : '';
+        [$subject, $about, $period] = [$word('subject'), $word('about'), $word('period')];
 
-        return isset(Questions::SUBJECTS[$subject]) ? [$subject, trim('how much '.($word('about') === '' ? '' : "at {$word('about')}").' '.(preg_match('/^(this|last|today|yesterday)/i', $word('period')) === 1 || $word('period') === '' ? '' : 'in ').$word('period'))] : [null, $text];
+        if (! in_array($subject, ['payment', 'before_paying'], true) && ! isset(Questions::SUBJECTS[$subject])) {
+            return null;
+        }
+
+        return [
+            'subject' => $subject,
+            'words' => trim('how much '.($about === '' ? '' : "at {$about}").' '.(preg_match('/^(this|last|today|yesterday)/i', $period) === 1 || $period === '' ? '' : 'in ').$period),
+            'payee' => $word('paid_to') === '' ? null : $word('paid_to'), 'for' => $about,
+            'how' => in_array($word('how'), ['upi', 'cash', 'card', 'bank'], true) ? $word('how') : null, 'isYesterday' => strtolower($period) === 'yesterday', 'hasNoBill' => ($answer['no_bill'] ?? false) === true,
+        ];
+    }
+
+    /**
+     * The amount is always the one our own rules read. The helper adds only the name and what it was for.
+     *
+     * @param  array{payee: string|null, for: string, how: string|null}|null  $heard
+     */
+    private function fuller(TypedExpense $typed, ?array $heard, string $text): TypedExpense
+    {
+        if ($heard === null) {
+            return $typed;
+        }
+
+        $known = $heard['payee'] === null ? null : Payee::query()->where('match_name', Payee::matchName($heard['payee']))->first();
+
+        return new TypedExpense($typed->amountPaise, $known->name ?? $heard['payee'] ?? $typed->payee, Str::limit($text, 160, ''), $typed->paidHow ?? $heard['how'], $typed->categoryId ?? $this->guesser->guess($heard['for'], $known)?->id);
     }
 
     /** Only this person's own entries can be changed in a chat. */

@@ -191,7 +191,7 @@ function UploadStatement({ accountId, name, isFirst }: { accountId: string; name
 
     return (
         <div>
-            <label className={`inline-flex min-h-11 cursor-pointer items-center rounded-[10px] border px-4 font-semibold has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus ${isFirst ? 'border-brand bg-brand text-white hover:bg-brand-dark' : 'border-edge hover:bg-soft'}`}>
+            <label className={`inline-flex min-h-11 cursor-pointer items-center rounded-xl border px-4 font-semibold has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus ${isFirst ? 'border-brand bg-brand text-white hover:bg-brand-dark' : 'border-edge hover:bg-soft'}`}>
                 <input
                     type="file"
                     accept=".csv,.xls,.xlsx,.txt"

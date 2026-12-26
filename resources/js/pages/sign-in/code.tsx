@@ -55,7 +55,10 @@ export default function EnterCode(props: Props) {
             </p>
             <form onSubmit={check} noValidate className="mt-4 space-y-4">
                 <CodeField label="6-digit code" value={form.data.code} onChange={(code) => form.setData('code', code)} error={form.errors.code} />
-                <Check label="Remember this device for 30 days" on={form.data.remember} onChange={(on) => form.setData('remember', on)} />
+                <div>
+                    <Check label="Keep me signed in" on={form.data.remember} onChange={(on) => form.setData('remember', on)} />
+                    <p className="pl-9 text-muted">Open the app at least once in 90 days and you never need a new code. Do not use this on a shared phone.</p>
+                </div>
                 <Button type="submit" look="main" wide busy={form.processing} disabled={form.data.code.length < 6}>
                     Continue
                 </Button>

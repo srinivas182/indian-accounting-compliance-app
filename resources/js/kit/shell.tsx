@@ -32,12 +32,12 @@ function Menu({ menu, current, small = false, onPick }: Pick<Props, 'menu' | 'cu
                         onClick={onPick}
                         aria-current={item.href === current ? 'page' : undefined}
                         title={small ? item.label : undefined}
-                        className={`flex min-h-11 items-center gap-3 rounded-[9px] px-3 text-[#c6cad6] hover:bg-white/10 aria-[current=page]:bg-white/15 aria-[current=page]:font-semibold aria-[current=page]:text-white ${small ? 'justify-center px-0' : ''}`}
+                        className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-[#d3cff7] hover:bg-white/10 aria-[current=page]:bg-white aria-[current=page]:font-semibold aria-[current=page]:text-night ${small ? 'justify-center px-0' : ''}`}
                     >
                         <Icon name={item.icon} />
                         <span className={small ? 'sr-only' : ''}>{item.label}</span>
                         {item.count ? (
-                            <span className={`ml-auto rounded-full bg-brand px-2 text-sm font-bold text-white ${small ? 'sr-only' : ''}`}>
+                            <span className={`ml-auto rounded-full bg-marigold px-2 text-sm font-bold text-ink ${small ? 'sr-only' : ''}`}>
                                 {item.count}
                                 <span className="sr-only"> waiting</span>
                             </span>
@@ -70,8 +70,8 @@ export function Shell({ company, switchHref, person, personRole, personHref, men
                 <p className="font-semibold">{person}</p>
             )}
             <div className="flex items-center justify-between">
-                <p className="text-[#a6abba]">{personRole}</p>
-                <Link href="/sign-out" method="post" as="button" className="min-h-11 rounded-md px-2 text-[#c6cad6] underline underline-offset-4 hover:text-white">
+                <p className="text-[#bdb7ee]">{personRole}</p>
+                <Link href="/sign-out" method="post" as="button" className="min-h-11 rounded-md px-2 text-[#d3cff7] underline underline-offset-4 hover:text-white">
                     Sign out
                 </Link>
             </div>
@@ -79,18 +79,18 @@ export function Shell({ company, switchHref, person, personRole, personHref, men
     );
 
     return (
-        <div className="flex min-h-dvh bg-white">
+        <div className="flex min-h-dvh bg-canvas">
             <a href="#content" className="sr-only z-50 rounded-md bg-white p-3 font-semibold focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
                 Skip to the page
             </a>
-            <nav aria-label="Main menu" className={`sticky top-0 hidden h-dvh shrink-0 flex-col justify-between gap-3 bg-ink p-3 lg:flex ${small ? 'w-17' : 'w-58'}`}>
-                <p className="px-3 pt-1 pb-1 text-xl font-extrabold text-white">{small ? 'P' : 'PakkaBill'}</p>
+            <nav aria-label="Main menu" className={`sticky top-0 hidden h-dvh shrink-0 flex-col justify-between gap-3 bg-night p-3 lg:flex ${small ? 'w-17' : 'w-58'}`}>
+                <p className="px-3 pt-1 pb-1 text-2xl font-extrabold text-white">{small ? 'P' : 'PakkaBill'}</p>
                 <div className="min-h-0 grow overflow-y-auto">
                     <Menu menu={menu} current={current} small={small} />
                 </div>
                 {!small && who}
             </nav>
-            <dialog ref={drawer} aria-label="Main menu" onClose={() => setOpen(false)} className="m-0 h-dvh max-h-none w-72 max-w-[85vw] bg-ink p-3 text-white backdrop:bg-ink/60 lg:hidden">
+            <dialog ref={drawer} aria-label="Main menu" onClose={() => setOpen(false)} className="m-0 h-dvh max-h-none w-72 max-w-[85vw] bg-night p-3 text-white backdrop:bg-night/60 lg:hidden">
                 <div className="flex h-full flex-col justify-between gap-3">
                     <div className="flex min-h-0 flex-col">
                         <div className="flex items-center justify-between pb-3 pl-3">
@@ -108,12 +108,12 @@ export function Shell({ company, switchHref, person, personRole, personHref, men
                 </div>
             </dialog>
             <div className="min-w-0 grow">
-                <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-white px-3 py-2 sm:px-5">
-                    <button type="button" onClick={() => setSmall(!small)} aria-expanded={!small} className="hidden size-11 place-items-center rounded-[9px] hover:bg-soft lg:grid">
+                <header className="sticky top-0 z-20 flex items-center gap-2 bg-canvas/95 px-3 py-2 backdrop-blur-sm sm:px-5">
+                    <button type="button" onClick={() => setSmall(!small)} aria-expanded={!small} className="hidden size-11 place-items-center rounded-[9px] hover:bg-white lg:grid">
                         <Icon name="menu" />
                         <span className="sr-only">Menu</span>
                     </button>
-                    <button type="button" onClick={() => setOpen(true)} aria-expanded={open} className="grid size-11 place-items-center rounded-[9px] hover:bg-soft lg:hidden">
+                    <button type="button" onClick={() => setOpen(true)} aria-expanded={open} className="grid size-11 place-items-center rounded-[9px] hover:bg-white lg:hidden">
                         <Icon name="menu" />
                         <span className="sr-only">Open menu</span>
                     </button>

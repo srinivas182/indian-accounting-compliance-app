@@ -32,6 +32,7 @@ export default defineConfig({
             SIGN_IN_TEST_CODE: '482916',
             HQ_PEOPLE: '+919800000030',
             SIGN_IN_CODES_PER_NETWORK: '10000',
+            SIGN_IN_CODES_PER_CONTACT: '100',
         },
     },
 });

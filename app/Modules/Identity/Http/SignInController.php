@@ -15,6 +15,7 @@ use App\Modules\Identity\Models\LoginCode;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Support\Contact;
 use App\Support\Company\CompanyContext;
+use App\Support\WhatsApp\WhatsApp;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -33,11 +34,11 @@ final readonly class SignInController
 {
     private const SESSION = 'sign_in';
 
-    public function __construct(private SendCode $sendCode, private CheckCode $checkCode, private SignIn $signIn, private CompanyContext $context) {}
+    public function __construct(private SendCode $sendCode, private CheckCode $checkCode, private SignIn $signIn, private CompanyContext $context, private WhatsApp $whatsApp) {}
 
     public function show(): Response
     {
-        return Inertia::render('sign-in/start');
+        return Inertia::render('sign-in/start', ['emailFirst' => $this->onlyEmail()]);
     }
 
     public function send(Request $request): RedirectResponse
@@ -176,6 +177,11 @@ final readonly class SignInController
     {
         $other = $used === Channel::Email ? $user->mobile : $user->email;
 
+        // A code that cannot arrive would lock the owner out.
+        if ($used === Channel::Email && $this->onlyEmail()) {
+            return null;
+        }
+
         if ($other === null || Device::remembered($request->cookie(Device::COOKIE))?->user_id === $user->id) {
             return null;
         }
@@ -187,9 +193,15 @@ final readonly class SignInController
         return $needsIt ? Contact::from($other) : null;
     }
 
+    /** Until WhatsApp is approved, a live server can send codes only by email. */
+    private function onlyEmail(): bool
+    {
+        return app()->isProduction() && ! $this->whatsApp->isReady();
+    }
+
     private function limit(Request $request, Contact $contact): void
     {
-        foreach (["code-to:{$contact->value}" => 5, "code-from:{$request->ip()}" => (int) config('auth.codes_per_network')] as $key => $most) {
+        foreach (["code-to:{$contact->value}" => (int) config('auth.codes_per_contact'), "code-from:{$request->ip()}" => (int) config('auth.codes_per_network')] as $key => $most) {
             if (! RateLimiter::attempt($key, $most, fn () => true, 3600)) {
                 $minutes = (int) ceil(RateLimiter::availableIn($key) / 60);
                 throw ValidationException::withMessages(['contact' => $text = "Too many codes were asked for. Try again in {$minutes} minutes.", 'code' => $text]);

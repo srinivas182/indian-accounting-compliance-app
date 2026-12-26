@@ -1,8 +1,11 @@
 import { createInertiaApp } from '@inertiajs/react';
 import { createRoot } from 'react-dom/client';
 import type { ComponentType } from 'react';
+import { watchInstall } from './app/install';
 
 const pages = import.meta.glob<{ default: ComponentType }>('./pages/**/*.tsx');
+
+watchInstall();
 
 void createInertiaApp({
     title: (title) => (title ? `${title} · PakkaBill` : 'PakkaBill'),
@@ -14,5 +17,5 @@ void createInertiaApp({
     setup({ el, App, props }) {
         if (el) createRoot(el).render(<App {...props} />);
     },
-    progress: { color: '#2146e8' },
+    progress: { color: '#4131d6' },
 });

@@ -1,7 +1,8 @@
 import { Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import { InstallCard } from '../app/install';
 import { Page, useCompany } from '../app/page';
-import { Card, LinkAsButton, LinkRow, MoneyBars, Tag } from '../kit';
+import { Card, Icon, LinkAsButton, LinkRow, MoneyBars, Tag, type IconName } from '../kit';
 import { rupees, shortRupees } from '../lib/money';
 import { Risks, type Risk } from './dashboard/risks';
 import { ScoreRing } from './review/score-ring';
@@ -65,7 +66,7 @@ export default function CompanyHome({ setup, risks, profit, iq, toGet, toPay, mi
             }
         >
             {mayAdd && isNew && (
-                <section className="rounded-xl bg-brand p-5 text-white">
+                <section className="torn rounded-t-2xl bg-night p-5 text-white sm:p-6">
                     <h2 className="text-xl font-bold">Add a bill</h2>
                     <p className="mb-4">Take a photo or choose a PDF. We read it for you.</p>
                     <div className="flex flex-wrap gap-2">
@@ -77,16 +78,18 @@ export default function CompanyHome({ setup, risks, profit, iq, toGet, toPay, mi
                 </section>
             )}
 
+            <InstallCard />
+
             {profit && (
                 <section aria-label="Your numbers" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    <div className="rounded-xl bg-ink p-5 text-white sm:col-span-2">
+                    <div className="torn rounded-t-2xl bg-night p-5 text-white sm:col-span-2 sm:p-6">
                         <p>{profit.year < 0 ? 'Estimated loss this year' : 'Estimated profit this year'}</p>
-                        <p className="text-4xl font-bold tabular-nums">{whole(Math.abs(profit.year))}</p>
+                        <p className="text-5xl font-bold tabular-nums">{whole(Math.abs(profit.year))}</p>
                         <p className="mt-1 flex flex-wrap items-center justify-between gap-x-4">
                             <span>
                                 {profit.monthName} so far: {whole(profit.month)}
-                                <span className="block text-[#c6cad6]">Same days last month: {whole(profit.sameDaysBefore)}</span>
-                                {profit.unexplained.count > 0 && <span className="block text-[#ffd48a]">{profit.unexplained.count === 1 ? '1 payment is' : `${profit.unexplained.count} payments are`} not counted yet</span>}
+                                <span className="block text-[#d3cff7]">Same days last month: {whole(profit.sameDaysBefore)}</span>
+                                {profit.unexplained.count > 0 && <span className="block text-[#ffcf70]">{profit.unexplained.count === 1 ? '1 payment is' : `${profit.unexplained.count} payments are`} not counted yet</span>}
                             </span>
                             <Link href={company.url(`/profit?period=${profit.yearPeriod}`)} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
                                 Why?<span className="sr-only"> See how the profit was made</span>
@@ -94,23 +97,24 @@ export default function CompanyHome({ setup, risks, profit, iq, toGet, toPay, mi
                         </p>
                     </div>
                     <Number
+                        icon="bank"
                         name="In the bank"
                         value={profit.cash.bankPaise === null ? 'Not known yet' : shortRupees(profit.cash.bankPaise)}
                         note={profit.cash.bankPaise === null ? 'Add a bank statement' : `On ${day(profit.cash.upTo ?? '')}${profit.cash.cardPaise > 0 ? `. Cards: ${shortRupees(profit.cash.cardPaise)} to pay` : ''}`}
                         href={company.url('/bank')}
                     />
-                    {toGet && <Number name="Customers owe you" value={shortRupees(toGet.paise)} note={toGet.latePaise > 0 ? <strong className="text-bad">{shortRupees(toGet.latePaise)} is late</strong> : 'Nothing is late'} href={company.url('/invoices')} />}
+                    {toGet && <Number icon="in" name="Customers owe you" value={shortRupees(toGet.paise)} note={toGet.latePaise > 0 ? <strong className="text-bad">{shortRupees(toGet.latePaise)} is late</strong> : 'Nothing is late'} href={company.url('/invoices')} />}
                 </section>
             )}
             {!profit && !mine && (toGet || toPay) && (
                 <section aria-label="Your numbers" className="grid gap-3 sm:grid-cols-2">
-                    {toGet && <Number name="Customers owe" value={shortRupees(toGet.paise)} note={toGet.latePaise > 0 ? <strong className="text-bad">{shortRupees(toGet.latePaise)} is late</strong> : 'Nothing is late'} href={company.url('/invoices')} />}
-                    {toPay && <Number name="Bills to pay" value={shortRupees(toPay.paise)} note={toPay.latePaise > 0 ? <strong className="text-bad">{shortRupees(toPay.latePaise)} is late</strong> : `${toPay.count} waiting`} href={company.url('/to-pay')} />}
+                    {toGet && <Number icon="in" name="Customers owe" value={shortRupees(toGet.paise)} note={toGet.latePaise > 0 ? <strong className="text-bad">{shortRupees(toGet.latePaise)} is late</strong> : 'Nothing is late'} href={company.url('/invoices')} />}
+                    {toPay && <Number icon="clock" name="Bills to pay" value={shortRupees(toPay.paise)} note={toPay.latePaise > 0 ? <strong className="text-bad">{shortRupees(toPay.latePaise)} is late</strong> : `${toPay.count} waiting`} href={company.url('/to-pay')} />}
                 </section>
             )}
 
             {iq && iq.score !== null && (
-                <Link href={company.url('/profit/review')} className="flex flex-wrap items-center gap-4 rounded-xl border border-line p-4 hover:bg-soft">
+                <Link href={company.url('/profit/review')} className="flex flex-wrap items-center gap-4 rounded-2xl bg-white p-4 hover:bg-soft">
                     <ScoreRing score={iq.score} size={72} />
                     <span className="min-w-0 grow basis-40">
                         <span className="block text-lg font-bold">Financial IQ: {iq.words}</span>
@@ -177,11 +181,14 @@ export default function CompanyHome({ setup, risks, profit, iq, toGet, toPay, mi
     );
 }
 
-function Number({ name, value, note, href }: { name: string; value: string; note: ReactNode; href: string }) {
+function Number({ icon, name, value, note, href }: { icon: IconName; name: string; value: string; note: ReactNode; href: string }) {
     return (
-        <Link href={href} className="block rounded-xl border border-line p-5 hover:bg-soft">
+        <Link href={href} className="block rounded-2xl bg-white p-5 hover:bg-soft">
+            <span className="mb-3 grid size-10 place-items-center rounded-xl bg-marigold-soft">
+                <Icon name={icon} />
+            </span>
             <span className="block text-muted">{name}</span>
-            <span className="block text-2xl font-bold tabular-nums">{value}</span>
+            <span className="block text-3xl font-bold tabular-nums">{value}</span>
             <span className="block">{note}</span>
         </Link>
     );

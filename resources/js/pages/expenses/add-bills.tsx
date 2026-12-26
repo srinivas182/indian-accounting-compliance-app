@@ -26,7 +26,7 @@ export function AddBills({ to, label = 'Add a bill', look = 'main' }: Props) {
     return (
         <div>
             <label
-                className={`inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[10px] border px-4 font-semibold has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus ${look === 'main' ? 'border-brand bg-brand text-white hover:bg-brand-dark' : 'border-edge bg-white text-ink hover:bg-soft'}`}
+                className={`inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border px-4 font-semibold has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus ${look === 'main' ? 'border-brand bg-brand text-white hover:bg-brand-dark' : 'border-edge bg-white text-ink hover:bg-soft'}`}
             >
                 <input
                     id={id}

@@ -27,6 +27,7 @@ final readonly class VoucherController
         return $this->pdf->make('pdf.voucher', [
             'number' => $voucher->number,
             'dated' => $voucher->dated->format('j F Y'),
+            'madeOn' => $voucher->created_at->timezone('Asia/Kolkata')->format('j F Y'),
             'shows' => $voucher->shows,
             'ended' => match ($voucher->ended_why) {
                 null => null,

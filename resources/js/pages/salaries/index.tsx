@@ -75,7 +75,7 @@ function AddSheet({ thisMonth, onClose }: { thisMonth: string; onClose: () => vo
             <div className="space-y-5">
                 <Field label="Salaries for" type="month" value={form.data.month} max={thisMonth} onChange={(event) => form.setData('month', event.target.value)} error={form.errors.month} />
                 <div>
-                    <label className="inline-flex min-h-12 cursor-pointer items-center rounded-[10px] border border-edge px-4 font-semibold hover:bg-soft has-focus-visible:outline-3 has-focus-visible:outline-focus">
+                    <label className="inline-flex min-h-12 cursor-pointer items-center rounded-xl border border-edge px-4 font-semibold hover:bg-soft has-focus-visible:outline-3 has-focus-visible:outline-focus">
                         <input type="file" accept=".xls,.xlsx,.csv" className="sr-only" onChange={(event) => form.setData('file', event.target.files?.[0] ?? null)} />
                         {form.data.file ? form.data.file.name : 'Choose the Excel sheet'}
                     </label>

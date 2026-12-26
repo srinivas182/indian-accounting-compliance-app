@@ -161,14 +161,30 @@ describe('new device', function () use ($ask, $enter): void {
         $this->get('/home')->assertRedirect('/');
     });
 
-    it('forgets the device after 30 days', function () use ($ask, $enter): void {
+    it('keeps the device signed in while it is used, and forgets it after 90 quiet days', function () use ($ask, $enter): void {
         $ask('9876543210');
-        $cookie = $enter('482916', true)->getCookie(Device::COOKIE);
-        $this->app['auth']->forgetGuards();
-        $this->flushSession();
-        $this->travel(31)->days();
-        $this->withCookie(Device::COOKIE, (string) $cookie?->getValue())->get('/home')->assertRedirect('/');
+        $token = (string) $enter('482916', true)->getCookie(Device::COOKIE)?->getValue();
+        $open = function () use ($token) {
+            $this->app['auth']->forgetGuards();
+            $this->flushSession();
+
+            return $this->withCookie(Device::COOKIE, $token)->get('/home');
+        };
+        $this->travel(80)->days();
+        $kept = $open()->assertRedirect('/start')->getCookie(Device::COOKIE);
+        expect($kept?->getValue())->toBe($token)->and($kept?->getExpiresTime())->toBeGreaterThan(now()->addDays(89)->getTimestamp());
+        $this->travel(80)->days();
+        $open()->assertRedirect('/start');
+        $this->travel(91)->days();
+        $open()->assertRedirect('/');
     });
+});
+
+it('uses only email on a live server until WhatsApp is ready', function (): void {
+    $this->app['env'] = 'production';
+    $this->get('/')->assertInertia(fn ($page) => $page->where('emailFirst', true));
+    config(['services.whatsapp.token' => 't', 'services.whatsapp.phone_id' => '1']);
+    $this->get('/')->assertInertia(fn ($page) => $page->where('emailFirst', false));
 });
 
 it('sends the code with the approved WhatsApp message', function (): void {

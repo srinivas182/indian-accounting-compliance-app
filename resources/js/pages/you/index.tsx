@@ -1,4 +1,5 @@
 import { router, useForm } from '@inertiajs/react';
+import { InstallHelp } from '../../app/install';
 import { Page, useCompany } from '../../app/page';
 import { Button, Card, CodeField, Field, LinkButton, Message, Row, Tag } from '../../kit';
 
@@ -43,6 +44,7 @@ export default function You({ name, mobile, email, waiting, devices }: Props) {
                     {waiting ? <ConfirmContact key={waiting} contact={waiting} /> : <AddContact />}
                 </Card>
             </div>
+            <InstallHelp />
             <Card title="Where you are signed in" action={devices.length > 1 && <Button onClick={() => router.delete(company.url('/you/devices'), { preserveScroll: true })}>Sign out everywhere else</Button>}>
                 <ul>
                     {devices.map((device) => (

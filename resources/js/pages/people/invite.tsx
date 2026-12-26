@@ -21,7 +21,7 @@ export default function Invite({ by, company, role, can, sentTo, wrongPerson, si
             <p className="mt-1 text-lg">
                 You will join as <strong>{role}</strong>.
             </p>
-            <ul className="my-5 rounded-xl border border-line px-4">
+            <ul className="my-5 rounded-2xl bg-white px-4">
                 {can.map((line) => (
                     <Row key={line.title} title={line.title} note={line.note} end={<Tag look={line.yes ? 'good' : 'quiet'}>{line.yes ? 'Yes' : 'No'}</Tag>} />
                 ))}

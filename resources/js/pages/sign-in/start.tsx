@@ -2,8 +2,8 @@ import { Head, useForm } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import { Button, Field, FrontDoor, LinkButton } from '../../kit';
 
-export default function SignIn() {
-    const [byEmail, setByEmail] = useState(false);
+export default function SignIn({ emailFirst }: { emailFirst: boolean }) {
+    const [byEmail, setByEmail] = useState(emailFirst);
     const form = useForm({ contact: '' });
 
     function send(event: FormEvent) {
@@ -38,10 +38,11 @@ export default function SignIn() {
                     Send code
                 </Button>
             </form>
-            <p className="mt-4 text-center text-muted">
+            {/* Without WhatsApp there is no way to send a code to a number. */}
+            {!emailFirst && <p className="mt-4 text-center text-muted">
                 {byEmail ? 'Prefer WhatsApp? ' : 'Prefer email? '}
                 <LinkButton onClick={change}>Use {byEmail ? 'mobile number' : 'email'} instead</LinkButton>
-            </p>
+            </p>}
         </FrontDoor>
     );
 }

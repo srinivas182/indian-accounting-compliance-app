@@ -2,10 +2,10 @@ import type { ReactNode } from 'react';
 
 export function Card({ title, action, children }: { title?: string; action?: ReactNode; children: ReactNode }) {
     return (
-        <section className="rounded-xl border border-line bg-white p-4 sm:p-5">
+        <section className="rounded-2xl bg-white p-4 sm:p-6">
             {(title || action) && (
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                    {title && <h2 className="text-lg font-bold">{title}</h2>}
+                    {title && <h2 className="text-xl font-bold">{title}</h2>}
                     {action}
                 </div>
             )}

@@ -89,6 +89,30 @@ jobs:
       - run: pnpm browser
         env: { CHROMIUM_PATH: /usr/bin/google-chrome }
 
+  one-server:
+    name: The install for one server works, twice
+    needs: [server, website]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install it, then update it
+        run: |
+          sudo env DOMAIN=localhost SKIP_DNS_CHECK=1 BREVO_API_KEY=not-a-key MAIL_FROM_ADDRESS=bills@pakkabill.test ALERT_EMAIL=owner@pakkabill.test bash docker/install.sh < /dev/null
+          sudo docker compose exec -T postgres psql -U postgres -d accounts -c "insert into users (id, name, email, created_at, updated_at) values (gen_random_uuid(), 'Kept', 'kept@example.com', now(), now())"
+          sudo bash docker/install.sh < /dev/null
+          test "$(sudo docker compose exec -T postgres psql -U postgres -d accounts -tAc 'select count(*) from users')" = 1
+          sudo ls /root/pakkabill-copies/*.dump
+      - name: It answers over https, and shows the email sign-in
+        run: |
+          for i in $(seq 30); do curl -fsSk https://localhost/ -o page.html && break; sleep 2; done
+          grep -q 'sign-in/start' page.html && grep -q 'emailFirst&quot;:true\|"emailFirst":true' page.html
+          for f in sw.js app.webmanifest offline.html up; do curl -fsSk "https://localhost/$f" -o /dev/null; done
+          sudo docker compose ps
+          test "$(sudo stat -c %a .env.production)" = 600
+      - if: failure()
+        run: sudo docker compose logs --tail 60
+
   image:
     name: Server image builds
     needs: [server, website, browser]

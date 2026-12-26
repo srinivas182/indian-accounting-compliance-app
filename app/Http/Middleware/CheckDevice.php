@@ -33,7 +33,7 @@ final class CheckDevice
                 return redirect()->route('sign-in');
             }
 
-            $this->touch($device);
+            $device->used($request);
         }
 
         return $next($request);
@@ -47,14 +47,7 @@ final class CheckDevice
             Auth::login($device->user);
             $request->session()->regenerate();
             $request->session()->put('device_id', $device->id);
-            $this->touch($device);
-        }
-    }
-
-    private function touch(Device $device): void
-    {
-        if ($device->last_used_at->lt(now()->subMinutes(5))) {
-            $device->update(['last_used_at' => now()]);
+            $device->used($request);
         }
     }
 }

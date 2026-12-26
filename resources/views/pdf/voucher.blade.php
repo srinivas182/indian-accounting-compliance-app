@@ -4,7 +4,7 @@
 <table>
 <tr>
 <td style="padding-left:0"><h1>{{ $shows['company'] }}</h1>@if ($shows['address'])<p class="quiet">{{ $shows['address'] }}</p>@endif @if ($shows['gstin'])<p class="quiet">GSTIN {{ $shows['gstin'] }}</p>@endif</td>
-<td class="right nowrap" style="padding-right:0"><h2>Payment voucher</h2><p>No. <strong>{{ $number }}</strong></p><p>Date <strong>{{ $dated }}</strong></p></td>
+<td class="right nowrap" style="padding-right:0"><h2>Payment voucher</h2><p>No. <strong>{{ $number }}</strong></p><p>Paid on <strong>{{ $dated }}</strong></p><p>Voucher made on <strong>{{ $madeOn }}</strong></p></td>
 </tr>
 </table>
 @if ($ended)<p><span class="stamp">{{ $ended }}</span></p>@endif

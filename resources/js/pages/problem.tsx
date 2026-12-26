@@ -17,7 +17,7 @@ export default function Problem({ status }: { status: number }) {
             <Head title={title} />
             <h1 className="text-3xl font-bold">{title}</h1>
             <p className="mt-1 mb-6 text-lg text-muted">{note}</p>
-            <Link href="/home" className="inline-flex min-h-13 w-full items-center justify-center rounded-[10px] bg-brand px-4 text-lg font-semibold text-white hover:bg-brand-dark">
+            <Link href="/home" className="inline-flex min-h-13 w-full items-center justify-center rounded-xl bg-brand px-4 text-lg font-semibold text-white hover:bg-brand-dark">
                 Go to home
             </Link>
         </FrontDoor>

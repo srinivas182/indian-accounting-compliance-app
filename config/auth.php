@@ -11,6 +11,7 @@ return [
 
     // Codes one internet connection may ask for in an hour. An office shares one.
     'codes_per_network' => env('SIGN_IN_CODES_PER_NETWORK', 30),
+    'codes_per_contact' => (int) env('SIGN_IN_CODES_PER_CONTACT', 5),
 
     /*
     |--------------------------------------------------------------------------

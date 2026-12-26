@@ -168,7 +168,7 @@ export function ExpenseFields({ expense, categories, paidFrom, payees }: FormPro
                 />
             )}
             {!expense.bill && noBill && <WhyNoBill value={data.no_bill_reason} onChange={(value) => setData('no_bill_reason', value)} error={errors.no_bill_reason} />}
-            <details className="rounded-xl border border-line px-4">
+            <details className="rounded-2xl bg-white px-4">
                 <summary className="flex min-h-12 cursor-pointer items-center font-semibold">More details</summary>
                 <div className="grid gap-5 pt-1 pb-4 sm:grid-cols-2">
                     <Field label="Bill number" value={data.bill_number} onChange={(event) => setData('bill_number', event.target.value)} error={errors.bill_number} />

@@ -56,7 +56,7 @@ it('gives staff no more than their own work', function () use ($inside, $url): v
     $office = new Office;
     $this->actingAs($office->add('Arjun', Role::Staff));
     // Pages without an ID that a staff member may open. A new page must be added here on purpose.
-    $may = ['', '/expenses', '/expenses/new', '/bills', '/questions', '/you'];
+    $may = ['', '/expenses', '/expenses/new', '/bills', '/questions', '/you', '/notices'];
     $opened = [];
 
     foreach ($inside() as $route) {

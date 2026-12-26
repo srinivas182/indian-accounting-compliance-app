@@ -21,9 +21,20 @@ final readonly class TypedExpense
         public ?string $categoryId,
     ) {}
 
+    /** ३५० and ౩౫౦ are 350. */
+    public static function plainDigits(string $text): string
+    {
+        return (string) preg_replace_callback('/\p{Nd}/u', function (array $m): string {
+            $code = mb_ord($m[0]);
+
+            // Every script keeps its ten digits together, and in Indian scripts the zero sits at ...66 or ...E6.
+            return $code >= 0x0966 && $code <= 0x0D6F ? (string) (($code - 0x66) % 0x80) : $m[0];
+        }, $text);
+    }
+
     public static function read(string $line, CategoryGuesser $guesser): self
     {
-        $line = trim((string) preg_replace('/\s+/', ' ', $line));
+        $line = self::plainDigits(trim((string) preg_replace('/\s+/', ' ', $line)));
         $amount = null;
         $rest = $line;
 
@@ -54,6 +65,15 @@ final readonly class TypedExpense
             [$payee, $purpose] = [$m[1], $m[2] ?? null];
         } elseif (preg_match('/\bfor\s+(.+)$/i', $rest, $m) === 1) {
             $purpose = $m[1];
+            $before = trim((string) preg_replace(['/\bfor\s+.+$/i', '/\b(?:i|we|have|paid|spent|gave|give|bought|today|yesterday|rs|inr|rupees)\b/i'], ' ', $rest), ' .,-');
+
+            // "paid 12000 Kishore for stationery" has a name in front. "350 auto for a meeting" has a thing.
+            if ($before !== '' && $guesser->guess($before) === null) {
+                $payee = $before;
+            } elseif ($before === '' && preg_match('/^\p{Lu}[\p{L}.]+(?: \p{Lu}[\p{L}.]+){0,2}$/u', trim($purpose)) === 1 && $guesser->guess($purpose) === null) {
+                // "12000 for Kishore"
+                [$payee, $purpose] = [$purpose, null];
+            }
         } else {
             $purpose = (string) preg_replace('/^(?:i\s+)?(?:paid|spent|gave|bought)\b\s*/i', '', trim($rest));
         }

@@ -94,7 +94,7 @@ export default function ShowExpense({ expense, canEdit, canDecide, comments, que
                     {expense.voucher && (
                         <Card title="Voucher">
                             <p className="mb-3">
-                                Voucher {expense.voucher.number} is the proof for this payment.
+                                Voucher {expense.voucher.number} is the proof for this payment. It was made on {new Date(`${expense.voucher.madeOn}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}.
                                 {!expense.bill && ' If a bill comes later, add it and the bill takes its place.'}
                             </p>
                             <div className="flex flex-wrap items-start gap-2">
@@ -102,7 +102,7 @@ export default function ShowExpense({ expense, canEdit, canDecide, comments, que
                                     href={company.url(`/vouchers/${expense.voucher.id}`)}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="inline-flex min-h-11 items-center rounded-[10px] border border-edge px-4 font-semibold hover:bg-soft"
+                                    className="inline-flex min-h-11 items-center rounded-xl border border-edge px-4 font-semibold hover:bg-soft"
                                 >
                                     Open voucher<span className="sr-only"> in a new tab</span>
                                 </a>
